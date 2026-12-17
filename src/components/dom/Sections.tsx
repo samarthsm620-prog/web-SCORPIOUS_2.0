@@ -189,12 +189,7 @@ export function HeroPipeline({ progressRef, scanTrigger, activeStep, lenisRef, o
       </div>
       <div className="experience__hud">
         <XrayHud enabled={xray} onToggle={onToggleXray} />
-        <DroneCalloutOverlay
-          layerRef={calloutLayerRef}
-          progressRef={progressRef}
-          xrayRef={xrayRef}
-          mobile={smallViewport}
-        />
+        <DroneCalloutOverlay layerRef={calloutLayerRef} mobile={smallViewport} />
       </div>
       <div className="experience__content">
         <section className="hero-section" id="top" aria-labelledby="hero-heading">

@@ -703,6 +703,7 @@ function DroneAssembly({
   progressRef,
   scanTrigger,
   reducedMotion,
+  isMobile,
   modelPath,
   bloomEnabled,
   xrayRef,
@@ -713,6 +714,7 @@ function DroneAssembly({
   progressRef: MutableRefObject<number>;
   scanTrigger: number;
   reducedMotion: boolean;
+  isMobile: boolean;
   modelPath: string | null;
   bloomEnabled: boolean;
 }) {
@@ -755,14 +757,68 @@ function DroneAssembly({
     rig.current.rotation.z += (targetRoll - rig.current.rotation.z) * damping;
     const calloutLayer = calloutLayerRef.current;
     if (calloutLayer) {
-      DRONE_CALLOUTS.forEach((callout, index) => {
-        const node = calloutLayer.children[index] as HTMLElement | undefined;
-        if (!node) return;
+      const canvasRect = state.gl.domElement.getBoundingClientRect();
+      const layerRect = calloutLayer.getBoundingClientRect();
+      const wireLayer = calloutLayer.querySelector<SVGSVGElement>('.drone-callout-wires');
+      const active = progressRef.current >= 0.38 || xrayRef.current;
+      calloutLayer.classList.toggle('is-active', active);
+      calloutLayer.setAttribute('aria-hidden', String(!active));
+      if (wireLayer) wireLayer.setAttribute('viewBox', `0 0 ${layerRect.width} ${layerRect.height}`);
+
+      const projected = DRONE_CALLOUTS.map((callout, index) => {
         const point = calloutPoints[index].set(...callout.anchor);
         rig.current!.localToWorld(point);
         point.project(state.camera);
-        node.style.setProperty('--anchor-x', `${(point.x * 0.5 + 0.5) * state.size.width}px`);
-        node.style.setProperty('--anchor-y', `${(-point.y * 0.5 + 0.5) * state.size.height}px`);
+        const x = canvasRect.left - layerRect.left + (point.x * 0.5 + 0.5) * canvasRect.width;
+        const y = canvasRect.top - layerRect.top + (-point.y * 0.5 + 0.5) * canvasRect.height;
+        const visible = active && point.z >= -1 && point.z <= 1 && point.x >= -1.03 && point.x <= 1.03 && point.y >= -1.03 && point.y <= 1.03;
+        const node = calloutLayer.querySelector<HTMLElement>(`[data-callout-index="${callout.index}"]`);
+        const badge = node?.querySelector<HTMLElement>('.drone-callout__badge');
+        if (node) {
+          node.style.setProperty('--anchor-x', `${x}px`);
+          node.style.setProperty('--anchor-y', `${y}px`);
+          node.dataset.visible = String(visible);
+          node.setAttribute('aria-hidden', String(!visible));
+        }
+        return { callout, node, badge, x, y, visible };
+      }).filter((item) => item.visible && item.node && item.badge).sort((a, b) => a.y - b.y);
+
+      const gutter = Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--page-gutter')) || 20;
+      const badgeWidth = Math.min(232, Math.max(150, layerRect.width * (isMobile ? 0.42 : 0.21)));
+      const badgeLeft = Math.max(8, layerRect.width - gutter - badgeWidth);
+      const safeTop = Math.max(isMobile ? 162 : 142, layerRect.top + (isMobile ? 160 : 140));
+      const safeBottom = Math.min(window.innerHeight - 62, layerRect.bottom - 62);
+      const gap = isMobile ? 7 : 10;
+      const heights = projected.map(({ badge }) => badge!.getBoundingClientRect().height || (isMobile ? 46 : 54));
+      const available = Math.max(0, safeBottom - safeTop);
+      const totalHeight = heights.reduce((sum, height) => sum + height, 0);
+      const actualGap = projected.length > 1 ? Math.max(2, Math.min(gap, (available - totalHeight) / (projected.length - 1))) : 0;
+      const centers = projected.map(({ y }, index) => Math.max(safeTop + heights[index] / 2, Math.min(safeBottom - heights[index] / 2, layerRect.top + y)));
+      for (let index = 1; index < centers.length; index += 1) {
+        centers[index] = Math.max(centers[index], centers[index - 1] + heights[index - 1] / 2 + actualGap + heights[index] / 2);
+      }
+      if (centers.length && centers[centers.length - 1] + heights[heights.length - 1] / 2 > safeBottom) {
+        centers[centers.length - 1] = safeBottom - heights[heights.length - 1] / 2;
+        for (let index = centers.length - 2; index >= 0; index -= 1) {
+          centers[index] = Math.min(centers[index], centers[index + 1] - heights[index + 1] / 2 - actualGap - heights[index] / 2);
+        }
+      }
+
+      projected.forEach(({ callout, badge, x, y }, index) => {
+        const centerY = centers[index] ?? layerRect.top + y;
+        badge!.style.setProperty('--badge-top', `${centerY}px`);
+        badge!.style.setProperty('--badge-left', `${badgeLeft}px`);
+        const anchorX = x;
+        const anchorY = y;
+        const badgeLocalY = centerY - layerRect.top;
+        const elbowX = Math.min(badgeLeft - 8, Math.max(anchorX + 12, badgeLeft - 42));
+        const path = calloutLayer.querySelector<SVGPathElement>(`[data-callout-wire="${callout.index}"]`);
+        path?.setAttribute('d', `M ${anchorX.toFixed(1)} ${anchorY.toFixed(1)} L ${elbowX.toFixed(1)} ${anchorY.toFixed(1)} L ${elbowX.toFixed(1)} ${badgeLocalY.toFixed(1)} L ${badgeLeft.toFixed(1)} ${badgeLocalY.toFixed(1)}`);
+      });
+      const visibleIds = new Set(projected.map(({ callout }) => callout.index));
+      DRONE_CALLOUTS.forEach((callout) => {
+        if (visibleIds.has(callout.index)) return;
+        calloutLayer.querySelector<SVGPathElement>(`[data-callout-wire="${callout.index}"]`)?.setAttribute('d', '');
       });
     }
     if (floorRing.current) {
@@ -884,6 +940,7 @@ export function DroneScene({ progressRef, scanTrigger, xrayRef, calloutLayerRef 
                 xrayRef={xrayRef}
                 scanTrigger={scanTrigger}
                 reducedMotion={reducedMotion}
+                isMobile={isMobile}
                 modelPath={modelPath}
                 bloomEnabled={!qualityDegraded && !isMobile}
                 calloutLayerRef={calloutLayerRef}

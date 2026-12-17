@@ -604,3 +604,112 @@ h1, h2, h3, h4, .brand-wordmark { font-family: var(--display-font); }
 .experience__content > .hero-section { pointer-events: none; }
 .experience__content > .hero-section .hero-actions,
 .experience__content > .hero-section .hero-actions a { pointer-events: auto; }
+
+
+/* SCORPIOUS 2.0 layout corrections: reserve HUD bands and route projected callouts. */
+.stage-readout {
+  gap: 1rem;
+  align-items: center;
+  line-height: 1.45;
+  pointer-events: none;
+}
+.stage-readout > span { min-width: 0; }
+.stage-readout > span:last-child { text-align: right; }
+.stage-readout--top { top: 88px; }
+.stage-readout--bottom { bottom: 18px; }
+.xray-hud { top: 126px; right: max(var(--page-gutter), 16px); }
+.experience__content > .hero-section { min-height: 100svh; min-height: 100dvh; }
+.hero-copy { width: min(50%, 680px); }
+.hero-copy h1 { max-width: 10ch; font-size: clamp(3.4rem, 7.6vw, 7.4rem); text-wrap: balance; }
+.pipeline-intro { min-height: auto; padding-top: clamp(6rem, 9vh, 8rem); padding-bottom: 3rem; }
+.pipeline-heading-row { gap: clamp(1.5rem, 4vw, 4rem); }
+.pipeline-heading-row h2 { max-width: 10ch; text-wrap: balance; }
+
+/* The canvas computes anchor position and the packed safe-lane center each frame. */
+.drone-callout-layer {
+  overflow: visible;
+  contain: layout paint;
+}
+.drone-callout-wires {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.drone-callout-wire {
+  fill: none;
+  stroke: rgba(195, 203, 208, .82);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+.drone-callout[data-visible='true'] { opacity: 1; visibility: visible; }
+.drone-callout[data-visible='false'] { opacity: 0; visibility: hidden; }
+.drone-callout__anchor {
+  top: -3px;
+  left: -3px;
+  width: 6px;
+  height: 6px;
+  border-color: #e8edef;
+  background: var(--orange);
+  box-shadow: 0 0 0 3px rgba(255,79,0,.14);
+}
+.drone-callout__badge {
+  top: var(--badge-top, 50vh);
+  right: var(--page-gutter);
+  left: auto;
+  width: min(14.5rem, 21vw);
+  min-width: 9.4rem;
+  max-width: 14.5rem;
+  min-height: 3.2rem;
+  transform: translateY(-50%);
+  white-space: normal;
+  text-align: left;
+  pointer-events: none;
+  border: 1px solid rgba(188,197,202,.56);
+  border-left: 2px solid var(--orange);
+  border-right: 1px solid rgba(188,197,202,.56);
+  border-radius: 2px;
+  background: rgba(10,12,14,.89);
+  box-shadow: 0 8px 22px rgba(0,0,0,.24), inset 0 1px 0 rgba(255,255,255,.09);
+}
+.drone-callout__badge strong { font-size: .68rem; line-height: 1.25; }
+.drone-callout__badge small { line-height: 1.35; }
+
+/* Remove the car-speed feature from layout; its React component is no longer mounted. */
+.speed-band { display: none !important; }
+
+@media (max-width: 900px) and (min-width: 761px) {
+  .brand-wordmark { width: 145px; }
+  .site-header { gap: 1rem; }
+  .site-nav { gap: .7rem; }
+  .hero-copy { width: min(58%, 40rem); }
+  .drone-callout__badge { width: min(12rem, 23vw); }
+}
+
+@media (max-width: 760px) {
+  .stage-readout--top { top: 72px; font-size: .43rem; }
+  .stage-readout--bottom { bottom: 11px; font-size: .43rem; }
+  .xray-hud { top: 102px; right: var(--page-gutter); }
+  .experience__content > .hero-section { min-height: 91svh; min-height: 91dvh; }
+  .hero-copy { width: 100%; }
+  .hero-copy h1 { max-width: 10ch; font-size: clamp(3.15rem, 14.5vw, 5.4rem); }
+  .drone-callout__badge {
+    top: var(--badge-top, 50vh);
+    right: var(--page-gutter);
+    width: min(9.7rem, 39vw);
+    min-width: 7.5rem;
+    min-height: 2.8rem;
+    padding: .42rem .5rem;
+  }
+  .drone-callout__tag, .drone-callout__badge small { font-size: .4rem; }
+  .drone-callout__badge strong { font-size: .54rem; }
+  .pipeline-intro { padding-top: 5rem; padding-bottom: 1.5rem; }
+  .pipeline-heading-row { align-items: flex-start; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .drone-callout, .drone-callout__badge { transition-duration: .01ms !important; }
+}

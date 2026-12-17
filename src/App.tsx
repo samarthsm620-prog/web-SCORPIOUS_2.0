@@ -5,7 +5,6 @@ import Lenis from 'lenis';
 import TelemetryHeader from './components/dom/TelemetryHeader';
 import { revealOnScroll } from './lib/reveal';
 import SquadBuilder from './components/dom/SquadBuilder';
-import SpeedCarSection from './components/dom/SpeedCarSection';
 import {
   BuildLogSection,
   HeroPipeline,
@@ -93,7 +92,6 @@ export default function App() {
           xrayRef={xrayRef}
           onToggleXray={onToggleXray}
         />
-        <SpeedCarSection />
         <TracksSection />
         <BuildLogSection />
         <LeadProjectSection onPitch={() => setBuilderOpen(true)} />

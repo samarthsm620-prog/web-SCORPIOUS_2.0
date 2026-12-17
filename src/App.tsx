@@ -6,12 +6,14 @@ import TelemetryHeader from './components/dom/TelemetryHeader';
 import { revealOnScroll } from './lib/reveal';
 import SquadBuilder from './components/dom/SquadBuilder';
 import WatcherFace from './components/dom/WatcherFace';
+import ScrollTracker from './components/dom/ScrollTracker';
 import {
   BuildLogSection,
-  HeroPipeline,
-  LeadProjectSection,
+  HeroSection,
+  PipelineSection,
+  ReposSection,
   SiteFooter,
-  TracksSection,
+  TeamSection,
 } from './components/dom/Sections';
 
 gsap.registerPlugin(ScrollTrigger);
@@ -82,7 +84,9 @@ export default function App() {
     <>
       <TelemetryHeader onPitch={() => setBuilderOpen(true)} />
       <main id="main-content">
-        <HeroPipeline
+        <HeroSection />
+        <BuildLogSection />
+        <PipelineSection
           progressRef={progressRef}
           scanTrigger={scanTrigger}
           activeStep={activeStep}
@@ -93,11 +97,11 @@ export default function App() {
           xrayRef={xrayRef}
           onToggleXray={onToggleXray}
         />
-        <TracksSection />
-        <BuildLogSection />
-        <LeadProjectSection onPitch={() => setBuilderOpen(true)} />
+        <TeamSection onPitch={() => setBuilderOpen(true)} />
+        <ReposSection />
       </main>
       <SiteFooter />
+      <ScrollTracker />
       <WatcherFace />
       <SquadBuilder open={builderOpen} onClose={() => setBuilderOpen(false)} />
     </>

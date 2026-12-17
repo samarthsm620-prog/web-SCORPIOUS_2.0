@@ -18,8 +18,8 @@
       <stop offset="1" stop-color="#20252a" stop-opacity=".94"/>
     </linearGradient>
     <radialGradient id="lidar">
-      <stop offset=".7" stop-color="#00f0ff" stop-opacity=".08"/>
-      <stop offset="1" stop-color="#00f0ff" stop-opacity=".95"/>
+      <stop offset=".7" stop-color="#ff4f00" stop-opacity=".08"/>
+      <stop offset="1" stop-color="#ff4f00" stop-opacity=".95"/>
     </radialGradient>
     <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse">
       <path d="M24 0H0V24" fill="none" stroke="#ffffff" stroke-opacity=".05" stroke-width="1"/>
@@ -29,7 +29,7 @@
       <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
     </filter>
   </defs>
-  <rect width="960" height="620" fill="#090a0c"/>
+  <rect width="960" height="620" fill="#0a0b0d"/>
   <rect width="960" height="620" fill="url(#grid)"/>
   <g fill="none" stroke="#ffffff" stroke-opacity=".23" stroke-width="1">
     <path d="M56 64h82M56 64v52M904 64h-82M904 64v52M56 556h82M56 556v-52M904 556h-82M904 556v-52"/>
@@ -42,11 +42,11 @@
     <g fill="none" stroke="#b8c0c8" stroke-opacity=".45" stroke-width="2">
       <path d="M-34-28L-221-183M34-28L221-183M-34 28L-221 183M34 28L221 183" stroke-dasharray="10 6"/>
     </g>
-    <g fill="#090a0c" stroke="#f4f4f6" stroke-width="3">
+    <g fill="#0a0b0d" stroke="#f4f4f6" stroke-width="3">
       <circle cx="-224" cy="-188" r="53"/><circle cx="224" cy="-188" r="53"/>
       <circle cx="-224" cy="188" r="53"/><circle cx="224" cy="188" r="53"/>
     </g>
-    <g fill="none" stroke="#00f0ff" stroke-width="5"><g transform="translate(-224 -188)"><g class="blade"><path d="M-48 0H48"/></g></g><g transform="translate(-224 188)"><g class="blade"><path d="M-48 0H48"/></g></g><g transform="translate(224 -188)"><g class="blade"><path d="M-48 0H48"/></g></g><g transform="translate(224 188)"><g class="blade"><path d="M-48 0H48"/></g></g></g>
+    <g fill="none" stroke="#ff4f00" stroke-width="5"><g transform="translate(-224 -188)"><g class="blade"><path d="M-48 0H48"/></g></g><g transform="translate(-224 188)"><g class="blade"><path d="M-48 0H48"/></g></g><g transform="translate(224 -188)"><g class="blade"><path d="M-48 0H48"/></g></g><g transform="translate(224 188)"><g class="blade"><path d="M-48 0H48"/></g></g></g>
     <g fill="none" stroke="#8a8f98" stroke-width="2">
       <ellipse cx="-224" cy="-188" rx="67" ry="13"/><ellipse cx="224" cy="-188" rx="67" ry="13"/>
       <ellipse cx="-224" cy="188" rx="67" ry="13"/><ellipse cx="224" cy="188" rx="67" ry="13"/>
@@ -58,7 +58,7 @@
     <g fill="none" stroke="#ff4d00" stroke-width="5">
       <circle class="ring" r="77" stroke-dasharray="12 8"/><circle r="98" stroke-opacity=".45" stroke-dasharray="2 12"/>
     </g>
-    <g fill="none" stroke="#00f0ff" filter="url(#glow)">
+    <g fill="none" stroke="#ff4f00" filter="url(#glow)">
       <circle r="126" stroke-width="8" stroke-opacity=".9"/>
       <circle class="ring" r="142" stroke-width="1" stroke-opacity=".55" stroke-dasharray="2 10"/>
     </g>
@@ -66,11 +66,11 @@
       <circle cx="-224" cy="-188" r="3"/><circle cx="224" cy="-188" r="3"/>
       <circle cx="-224" cy="188" r="3"/><circle cx="224" cy="188" r="3"/>
     </g>
-    <g fill="none" stroke="#00f0ff" stroke-width="2" stroke-opacity=".8">
+    <g fill="none" stroke="#ff4f00" stroke-width="2" stroke-opacity=".8">
       <path d="M128-116h114v-44h74"/><path d="M-124 112h-138v70h-75"/>
     </g>
   </g></g>
-  <rect class="scan" x="56" width="848" height="2" fill="#00f0ff" opacity=".35"/>
+  <rect class="scan" x="56" width="848" height="2" fill="#ff4f00" opacity=".35"/>
   <g fill="#8a8f98" font-family="monospace" font-size="12" letter-spacing="2">
     <text x="706" y="153">LIDAR / 360°</text>
     <text x="76" y="507">ACTUATOR CORE</text>

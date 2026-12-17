@@ -7,6 +7,10 @@ export interface VerifiedBuild {
   projectName: string;
   track: TrackName | null;
   summary: string;
+  problem: string;
+  approach: string;
+  /** Real build photo, CAD render or circuit diagram. Put the file in /public and name it here. */
+  image?: { src: string; alt: string };
   sourceNote: string;
   namedHardware: readonly string[];
   namedSoftware: readonly string[];
@@ -28,6 +32,8 @@ export const verifiedBuilds: readonly VerifiedBuild[] = [
     postUrl: 'https://www.instagram.com/reel/Dg47jioTh7j/',
     postedAt: '2026-12-13',
     projectName: 'SCORPIOUSv1',
+    problem: 'Detect and classify objects in images.',
+    approach: 'Dataset prep, annotation processing and class mapping, then YOLO11n training on a GPU.',
     track: 'AI',
     summary: 'An AI-based object-detection project. The team describes dataset preparation, annotation processing, class mapping, and GPU-based model training.',
     sourceNote: 'The post identifies an AI object-detection project using YOLO11n and describes dataset/annotation preparation, class mapping, and GPU training.',
@@ -44,6 +50,8 @@ export const verifiedBuilds: readonly VerifiedBuild[] = [
     postUrl: 'https://www.instagram.com/reel/DfwnE74z_Q4/',
     postedAt: '2026-11-15',
     projectName: 'MISSION SKYSAFE X-01',
+    problem: 'Make an aircraft inside a 24-hour sprint.',
+    approach: 'Airframe built as a timed challenge. Testing was still pending when posted.',
     track: 'Robotics',
     summary: 'An aircraft build sprint. The post says the team was making an aircraft within 24 hours and that testing had not yet been completed at the time of posting.',
     sourceNote: 'The caption describes an aircraft build sprint planned within 24 hours and says testing was still pending.',
@@ -60,6 +68,8 @@ export const verifiedBuilds: readonly VerifiedBuild[] = [
     postUrl: 'https://www.instagram.com/reel/DgFlOTATSlH/',
     postedAt: '2026-11-23',
     projectName: 'Bhoomika Dental Clinic',
+    problem: 'Put a clinic’s booking and patient information online.',
+    approach: 'Website covering booking, services, clinic details and oral-health guidance.',
     track: 'Full-Stack',
     summary: 'A team-promoted website launch for the clinic, covering booking, clinic information, services, oral-health resources, and patient guidance.',
     sourceNote: 'The caption presents a clinic website with booking, clinic details, services, oral-health resources, and patient guidance.',
@@ -78,6 +88,8 @@ export const verifiedBuilds: readonly VerifiedBuild[] = [
     postUrl: 'https://www.instagram.com/reel/DdMZ7otToot/',
     postedAt: '2026-09-12',
     projectName: 'SCORPIOUS 2.0 ECE HUB',
+    problem: 'Arduino beginners need downloads, pinouts and first programs together.',
+    approach: 'One site with IDE downloads, basics, board pinouts and tutorials.',
     track: 'IoT',
     summary: 'A student-facing electronics resource hub that brings Arduino IDE downloads, programming basics, board pinouts, first programs, and tutorials into one place.',
     sourceNote: 'The caption explicitly names the SCORPIOUS 2.0 ECE hub and its Arduino learning resources for Uno, Nano, and Explora boards.',

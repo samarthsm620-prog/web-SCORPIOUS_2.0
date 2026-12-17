@@ -1,4 +1,4 @@
-const TARGETS = '.section-heading, .track-tile, .build-card, .lead-section__main, .pipeline-panel__body';
+const TARGETS = '.block__head, .card, .lanes li, .pitch, .repos li';
 
 /** Slides sections in as they scroll into view. Returns a cleanup function. */
 export function revealOnScroll(): () => void {

@@ -1,15 +1,14 @@
 import { useState } from 'react';
-import { BrandLockup } from './BrandLogo';
 
 interface TelemetryHeaderProps {
   onPitch: () => void;
 }
 
 const links = [
-  { href: '#builds', label: '// BUILDS' },
-  { href: '#pipeline', label: '// PIPELINE' },
-  { href: '#lead-project', label: '// LEAD_A_PROJECT' },
-  { href: '#instagram', label: '// INSTAGRAM' },
+  { href: '#builds', index: '01', label: 'BUILDS' },
+  { href: '#pipeline', index: '02', label: 'PIPELINE' },
+  { href: '#team', index: '03', label: 'TEAM' },
+  { href: '#repos', index: '04', label: 'REPOS' },
 ];
 
 export default function TelemetryHeader({ onPitch }: TelemetryHeaderProps) {
@@ -22,11 +21,12 @@ export default function TelemetryHeader({ onPitch }: TelemetryHeaderProps) {
       <a className="skip-link" href="#main-content">Skip to content</a>
       <header className="site-header">
         <a className="brand-lockup" href="#top" aria-label="SCORPIOUS 2.0 home" onClick={closeMenu}>
-          <BrandLockup />
+          <img className="brand-mark" src="/brand/mark.svg" alt="" width="28" height="28" />
+          <span>SCORPIOUS_2.0</span>
         </a>
 
         <div className="header-system" aria-hidden="true">
-          <span className="status-dot" /> OPEN STUDENT ENGINEERING COLLECTIVE
+          <span className="status-dot" /> SYSTEM ONLINE // BLR-IN
         </div>
 
         <button
@@ -43,10 +43,10 @@ export default function TelemetryHeader({ onPitch }: TelemetryHeaderProps) {
 
         <nav id="site-navigation" className={`site-nav${menuOpen ? ' is-open' : ''}`} aria-label="Main navigation">
           {links.map((link) => (
-            <a key={link.href} href={link.href} onClick={closeMenu}>{link.label}</a>
+            <a key={link.href} href={link.href} onClick={closeMenu}><span className="nav-index">[{link.index}]</span> {link.label}</a>
           ))}
-          <button className="button button--small button--primary nav-pitch" type="button" onClick={() => { closeMenu(); onPitch(); }}>
-            PITCH &amp; LEAD <span aria-hidden="true">↗</span>
+          <button className="button button--small nav-pitch" type="button" onClick={() => { closeMenu(); onPitch(); }}>
+            PITCH <span aria-hidden="true">↗</span>
           </button>
         </nav>
       </header>

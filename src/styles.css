@@ -431,3 +431,54 @@ html:not(.assistant-requested) botpenguin-root * { visibility: hidden !important
 /* Scroll reveal. The class is added by script, so content is never hidden without it. */
 .reveal { opacity: 0; translate: 0 34px; transition: opacity .7s ease, translate .7s cubic-bezier(.2,.7,.2,1); }
 .reveal.is-visible { opacity: 1; translate: 0 0; }
+
+
+/* Visual polish pass: measured type, construction outlines, and alignment. */
+:root {
+  --body-font: 'Inter', 'Helvetica Neue', Arial, sans-serif;
+  --display-font: 'Space Grotesk', 'Helvetica Neue', Arial, sans-serif;
+  --hairline: #24272E;
+  --hairline-strong: #4A515D;
+}
+body { font-family: var(--body-font); }
+h1, h2, h3, h4, .brand-wordmark { font-family: var(--display-font); }
+.site-header, .stepper, .track-grid, .build-card, .build-log-note, .team-contact, .squad-builder, .xray-hud__card { border-color: var(--hairline); }
+.site-header { background: rgba(10, 11, 13, .94); }
+.site-header::after { position: absolute; right: 0; bottom: -3px; left: 0; height: 1px; background: var(--orange); opacity: .42; content: ''; }
+.hero-copy { position: relative; max-width: 47rem; padding-left: 1.4rem; border-left: 1px solid var(--hairline-strong); }
+.hero-copy::before, .hero-copy::after, .pipeline-panel__body::before, .pipeline-panel__body::after { position: absolute; width: 7px; height: 7px; border-color: var(--orange); content: ''; }
+.hero-copy::before { top: 0; left: -4px; border-top: 1px solid; border-left: 1px solid; }
+.hero-copy::after { bottom: 0; left: -4px; border-bottom: 1px solid; border-left: 1px solid; }
+.hero-description, .section-copy, .track-tile > p, .build-card__summary, .lead-section__aside > p:first-child, .squad-builder__description, .squad-builder__helper { max-width: 36rem; text-wrap: pretty; }
+.hero-description { line-height: 1.55; }
+.section-copy { line-height: 1.6; }
+.pipeline-heading-row, .section-heading, .lead-section__main { align-items: flex-start; }
+.pipeline-heading-row > div, .section-heading > div:first-child, .lead-section__main > div:first-child { flex: 1 1 auto; }
+.pipeline-heading-row > .section-copy, .section-heading > .section-copy, .section-copy-block, .lead-section__aside { flex: 0 1 31rem; padding-top: .65rem; }
+.pipeline-panel { position: relative; }
+.pipeline-panel::before { position: absolute; top: 0; right: var(--page-gutter); left: var(--page-gutter); height: 1px; background: linear-gradient(90deg, var(--orange), transparent 28%); opacity: .5; content: ''; }
+.pipeline-panel__body { position: relative; padding-left: 1.4rem; border-left: 1px solid var(--hairline-strong); }
+.pipeline-panel__body::before { top: 0; left: -4px; border-top: 1px solid; border-left: 1px solid; }
+.pipeline-panel__body::after { bottom: 0; left: -4px; border-bottom: 1px solid; border-left: 1px solid; }
+.pipeline-panel__body > p:not(.kicker) { max-width: 34rem; line-height: 1.6; }
+.pipeline-panel__rule { max-width: 34rem; }
+.track-tile, .build-card { box-shadow: inset 0 0 0 1px rgba(255,255,255,.018); }
+.track-tile::after, .build-card::after { position: absolute; right: .7rem; bottom: .7rem; width: 5px; height: 5px; border-right: 1px solid var(--orange); border-bottom: 1px solid var(--orange); opacity: .8; content: ''; }
+.track-tile { border: 1px solid transparent; }
+.track-tile:hover { border-color: var(--hairline-strong); }
+.build-card { position: relative; }
+.build-card__content { text-align: left; }
+.build-card__summary, .source-note { line-height: 1.55; }
+.source-note { max-width: 34rem; }
+.lead-section__grid { opacity: .28; background-size: 64px 64px; }
+.lead-section__main { border-top: 1px solid var(--hairline); border-bottom: 1px solid var(--hairline); padding: 2.1rem 0 3rem; }
+.lead-section__aside { border-left: 1px solid var(--hairline-strong); padding-left: 1.4rem; }
+.button--primary { box-shadow: 4px 4px 0 rgba(255,79,0,.22); }
+.button--primary:hover { box-shadow: 2px 2px 0 rgba(255,79,0,.3); }
+.button--ghost { background: rgba(10,11,13,.72); }
+@media (max-width: 760px) {
+  .hero-copy { padding-left: .85rem; }
+  .pipeline-heading-row > .section-copy, .section-heading > .section-copy, .section-copy-block, .lead-section__aside { padding-top: 0; }
+  .pipeline-panel__body, .lead-section__aside { padding-left: .85rem; }
+  .lead-section__main { padding-top: 1.4rem; }
+}

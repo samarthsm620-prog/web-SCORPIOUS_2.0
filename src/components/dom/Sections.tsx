@@ -206,7 +206,7 @@ export function HeroPipeline({ progressRef, scanTrigger, activeStep, lenisRef, o
                 <a className="button button--primary" href="#lead-project">PITCH &amp; LEAD <span aria-hidden="true">↗</span></a>
                 <a className="button button--ghost" href="#builds">INSPECT REAL BUILDS <span aria-hidden="true">↓</span></a>
               </div>
-              <div className="hero-footnote"><span>01 / 04</span><span>IDEATE → PROTOTYPE → VALIDATE → SHARE</span></div>
+              <div className="hero-footnote"><span>01 / 04</span><span>IDEATION → SIMULATION → PROTOTYPING → DEPLOYMENT</span></div>
             </div>
             <div className="hero-corner-note" aria-hidden="true"><span>REAL HARDWARE</span><span>OPEN LEADERSHIP</span><span>SHARED LEARNING</span></div>
           </div>
@@ -369,15 +369,15 @@ export function LeadProjectSection({ onPitch }: LeadProjectProps) {
         <div className="eyebrow"><span>OPEN PROJECT LEADERSHIP</span><span>NO GATEKEEPING / BUILD TOGETHER</span></div>
         <div className="lead-section__main">
           <div>
-            <p className="kicker">BRING THE PROBLEM. WE’LL BUILD THE SQUAD.</p>
+            <p className="kicker">SPECIFY THE FAILURE. RECORD THE TEST.</p>
             <h2 id="lead-heading">Write the spec.<br /><em>Lead the test.</em></h2>
           </div>
           <div className="lead-section__aside">
             <p>Choose a domain, list the hardware or teammates required, and export a lab spec brief. No account is required.</p>
             <ul className="lead-points">
-              <li><span>01</span> Choose a track</li>
-              <li><span>02</span> Define the build and resources</li>
-              <li><span>03</span> Save a card or open an email draft</li>
+              <li><span>01</span> Choose a domain</li>
+              <li><span>02</span> List hardware and teammates</li>
+              <li><span>03</span> Copy the lab spec brief</li>
             </ul>
             <button className="button button--primary button--wide" type="button" onClick={onPitch}>OPEN LAB SPEC <span aria-hidden="true">↗</span></button>
             <p className="mail-disclosure">Your draft stays in this browser. Opening email does not send anything; you review and send it from your own mail app.</p>

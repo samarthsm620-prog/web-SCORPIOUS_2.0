@@ -15,6 +15,7 @@ import {
   EffectComposer,
 } from '@react-three/postprocessing';
 import {
+  ContactShadows,
   Environment,
   Html,
   Lightformer,
@@ -214,7 +215,7 @@ function TechnicalLabel({ progressRef, title, detail, position, align = 'left' }
           borderLeft: align === 'left' ? '2px solid #FF4F00' : undefined,
           borderRight: align === 'right' ? '2px solid #FF4F00' : undefined,
           background: 'rgba(7, 12, 15, .86)',
-          color: '#f4f4f6',
+          color: '#F2F4F7',
           fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
           fontSize: 9,
           lineHeight: 1.45,
@@ -754,9 +755,10 @@ function StudioLighting() {
   return (
     <>
       <ambientLight intensity={0.42} />
-      <directionalLight position={[5, 7, 4]} intensity={2.5} color="#e5f5ff" castShadow />
+      <directionalLight position={[5, 7, 4]} intensity={3.2} color="#F2F4F7" castShadow shadow-mapSize={[2048, 2048]} shadow-bias={-0.0002} />
       <pointLight position={[-4, 1, -3]} intensity={18} distance={10} color="#8B92A0" />
-      <pointLight position={[3, -1, -4]} intensity={12} distance={9} color="#FF4F00" />
+      <pointLight position={[3, -1, -4]} intensity={14} distance={9} color="#FF4F00" />
+      <spotLight position={[-2, 4, 5]} angle={0.42} penumbra={0.7} intensity={18} distance={12} color="#FF4F00" castShadow />
       <Environment resolution={256}>
         <Lightformer form="rect" intensity={5} color="#ffffff" position={[0, 5, 2]} scale={[8, 1.3, 1]} />
         <Lightformer form="rect" intensity={3.5} color="#D7DADE" position={[-5, 1, 0]} rotation={[0, Math.PI / 3, 0]} scale={[1.2, 6, 1]} />
@@ -783,6 +785,7 @@ function DroneAssembly({
   bloomEnabled: boolean;
 }) {
   const rig = useRef<Group>(null);
+  const floorRing = useRef<Mesh>(null);
   const pointer = useWindowPointer();
   const xrayAmount = useRef(0);
   const elapsed = useRef(0);
@@ -812,11 +815,16 @@ function DroneAssembly({
     rig.current.rotation.y += (targetYaw - rig.current.rotation.y) * damping;
     rig.current.rotation.x += (targetPitch - rig.current.rotation.x) * damping;
     rig.current.rotation.z += (targetRoll - rig.current.rotation.z) * damping;
+    if (floorRing.current) {
+      floorRing.current.rotation.z += delta * 0.12;
+      floorRing.current.scale.setScalar(1 + Math.sin(t * 1.1) * 0.012);
+    }
   });
 
   return (
     <>
       <StudioLighting />
+      <ContactShadows position={[0, -0.92, 0]} opacity={0.42} scale={7} blur={0.65} far={4.5} resolution={512} color="#000000" />
       <group ref={rig}>
         <CentralSubsystems progressRef={assemblyRef} modelPath={modelPath} xrayAmount={xrayAmount} labelProgressRef={progressRef} />
         <ControlBoard progressRef={assemblyRef} xrayAmount={xrayAmount} />
@@ -828,7 +836,7 @@ function DroneAssembly({
           <circleGeometry args={[2.85, 64]} />
           <meshBasicMaterial color="#10171a" transparent opacity={0.62} />
         </mesh>
-        <mesh position={[0, -0.865, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <mesh ref={floorRing} position={[0, -0.865, 0]} rotation={[-Math.PI / 2, 0, 0]}>
           <ringGeometry args={[2.5, 2.515, 96]} />
           <meshBasicMaterial color="#62747b" transparent opacity={0.34} />
         </mesh>
@@ -892,6 +900,7 @@ export function DroneScene({ progressRef, scanTrigger, xrayRef }: DroneSceneProp
           }}
         >
           <color attach="background" args={['#0A0B0D']} />
+          <fog attach="fog" args={['#0A0B0D', 8, 18]} />
           <PerformanceMonitor
             bounds={() => [45, 120]}
             onDecline={() => setQualityDegraded(true)}

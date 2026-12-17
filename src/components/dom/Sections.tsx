@@ -5,6 +5,7 @@ import type Lenis from 'lenis';
 import type { MutableRefObject } from 'react';
 import { verifiedBuilds, type VerifiedBuild } from '../../data/builds';
 import { teamProfile } from '../../data/teamProfile';
+import SceneErrorBoundary from './SceneErrorBoundary';
 const DroneScene = lazy(() => import('../canvas/DroneScene'));
 
 function useSmallViewport(): boolean {
@@ -174,9 +175,11 @@ export function HeroPipeline({ progressRef, scanTrigger, activeStep, lenisRef, o
         {smallViewport ? (
           <DroneFallback />
         ) : (
-          <Suspense fallback={<DroneFallback />}>
-            <DroneScene progressRef={progressRef} scanTrigger={scanTrigger} />
-          </Suspense>
+          <SceneErrorBoundary fallback={<DroneFallback />}>
+            <Suspense fallback={<DroneFallback />}>
+              <DroneScene progressRef={progressRef} scanTrigger={scanTrigger} />
+            </Suspense>
+          </SceneErrorBoundary>
         )}
         <div className="stage-readout stage-readout--top"><span>CORE / BLDC-04</span><span>36° 49′ 31.2″ N</span></div>
         <div className="stage-readout stage-readout--bottom"><span>DRONE SYSTEM / EXPLODED VIEW</span><span>SCROLL TO DECONSTRUCT ↓</span></div>

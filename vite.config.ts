@@ -1,8 +1,25 @@
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 
+// Dev-server scripts hardcoded in index.html get bundled into production and crash
+// the entry module (`__DEFINES__ is not defined`), so fail the build instead.
+function rejectDevScripts(): Plugin {
+  return {
+    name: 'reject-dev-scripts',
+    apply: 'build',
+    transformIndexHtml: {
+      order: 'pre',
+      handler(html) {
+        if (/\/@vite\/client|\/@react-refresh/.test(html)) {
+          throw new Error('index.html must not reference /@vite/client or /@react-refresh');
+        }
+      },
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), rejectDevScripts()],
   server: {
     host: '0.0.0.0',
     port: 3000,

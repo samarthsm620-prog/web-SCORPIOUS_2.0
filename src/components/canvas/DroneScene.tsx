@@ -96,6 +96,21 @@ function useIsMobile(): boolean {
   return isMobile;
 }
 
+// Probed once: three.js needs WebGL2, and creating a renderer without it throws.
+let webglSupport: boolean | undefined;
+function hasWebGL(): boolean {
+  if (webglSupport === undefined) {
+    try {
+      const context = document.createElement('canvas').getContext('webgl2');
+      webglSupport = context !== null;
+      context?.getExtension('WEBGL_lose_context')?.loseContext();
+    } catch {
+      webglSupport = false;
+    }
+  }
+  return webglSupport;
+}
+
 function safeModelPath(value: unknown): string | null {
   if (typeof value !== 'string') return null;
   if (!value.startsWith('/models/') || value.includes('..') || !value.toLowerCase().endsWith('.glb')) {
@@ -669,7 +684,7 @@ export function DroneScene({ progressRef, scanTrigger }: DroneSceneProps) {
     return () => window.clearTimeout(timeout);
   }, [qualityDegraded]);
 
-  const showStatic = isMobile || staticAfterDecline;
+  const showStatic = isMobile || reducedMotion || staticAfterDecline || !hasWebGL();
 
   return (
     <div
@@ -695,7 +710,7 @@ export function DroneScene({ progressRef, scanTrigger }: DroneSceneProps) {
           pointerEvents: 'none',
         }}
       />
-      {!isMobile && !staticAfterDecline && (
+      {!isMobile && !reducedMotion && !staticAfterDecline && hasWebGL() && (
         <Canvas
           dpr={qualityDegraded ? 1 : [1, 2]}
           camera={{ position: [4.6, 4.2, 6.4], fov: 42, near: 0.1, far: 60 }}

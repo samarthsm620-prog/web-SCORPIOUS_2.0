@@ -361,3 +361,17 @@ h1 em, h2 em { color: var(--muted); font-style: normal; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+
+.recovery-panel {
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: 20vh 1.5rem;
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+}
+
+.recovery-panel button {
+  margin-top: 1rem;
+  padding: 0.6rem 1.2rem;
+  border: 1px solid #00f0ff;
+  color: #00f0ff;
+}

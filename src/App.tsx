@@ -21,6 +21,14 @@ export default function App() {
   const [activeStep, setActiveStep] = useState(0);
   const [scanTrigger, setScanTrigger] = useState(0);
   const [builderOpen, setBuilderOpen] = useState(false);
+  const xrayRef = useRef(false);
+  const [xray, setXray] = useState(false);
+
+  const onToggleXray = useCallback(() => {
+    xrayRef.current = !xrayRef.current;
+    setXray(xrayRef.current);
+    setScanTrigger((trigger) => trigger + 1);
+  }, []);
 
   useEffect(() => {
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -53,20 +61,14 @@ export default function App() {
     const progress = Math.min(1, Math.max(0, value));
     progressRef.current = progress;
     const nextStep = Math.min(4, Math.max(0, Math.round(progress * 4)));
-    const previousStep = activeStepRef.current;
-    if (previousStep === nextStep) return;
-    if ((previousStep === 0 && nextStep === 4) || (previousStep === 4 && nextStep === 0)) {
-      setScanTrigger((trigger) => trigger + 1);
-    }
+    if (activeStepRef.current === nextStep) return;
+    setScanTrigger((trigger) => trigger + 1);
     activeStepRef.current = nextStep;
     setActiveStep(nextStep);
   }, []);
 
   const onStepJump = useCallback((index: number) => {
-    const previousStep = activeStepRef.current;
-    if ((previousStep === 0 && index === 4) || (previousStep === 4 && index === 0)) {
-      setScanTrigger((trigger) => trigger + 1);
-    }
+    if (activeStepRef.current !== index) setScanTrigger((trigger) => trigger + 1);
     activeStepRef.current = index;
     setActiveStep(index);
     progressRef.current = index / 4;
@@ -83,6 +85,9 @@ export default function App() {
           lenisRef={lenisRef}
           onProgress={onProgress}
           onStepJump={onStepJump}
+          xray={xray}
+          xrayRef={xrayRef}
+          onToggleXray={onToggleXray}
         />
         <TracksSection />
         <BuildLogSection />

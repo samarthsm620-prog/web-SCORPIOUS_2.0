@@ -6,6 +6,7 @@ import type { MutableRefObject } from 'react';
 import { verifiedBuilds, type VerifiedBuild } from '../../data/builds';
 import { teamProfile } from '../../data/teamProfile';
 import SceneErrorBoundary from './SceneErrorBoundary';
+import XrayHud from './XrayHud';
 const DroneScene = lazy(() => import('../canvas/DroneScene'));
 
 function useSmallViewport(): boolean {
@@ -41,23 +42,23 @@ const pipelineSteps = [
   {
     index: 1,
     code: '01',
-    title: 'SIMULATE',
-    copy: 'Model the constraints before committing to hardware. Make assumptions visible and test the shape of an idea.',
-    detail: 'CONSTRAINTS / SYSTEM MODEL',
-  },
-  {
-    index: 2,
-    code: '02',
     title: 'PROTOTYPE',
     copy: 'Build the smallest useful version. Assemble the right mix of people, tools, sensors, and compute around the problem.',
     detail: 'HARDWARE / SOFTWARE / PEOPLE',
   },
   {
+    index: 2,
+    code: '02',
+    title: 'VALIDATE',
+    copy: 'Test it against the constraints. Measure what happened, document what failed, and feed that into the next iteration.',
+    detail: 'TEST / MEASURE / ITERATE',
+  },
+  {
     index: 3,
     code: '03',
-    title: 'BENCHMARK',
-    copy: 'Measure what happened, document what failed, and make the next iteration better than the last.',
-    detail: 'TEST / MEASURE / ITERATE',
+    title: 'INTEGRATE',
+    copy: 'Bring the parts together as one system, then check how hardware, software, and people hand off to each other.',
+    detail: 'SYSTEM / INTERFACES / HANDOFF',
   },
   {
     index: 4,
@@ -75,9 +76,12 @@ interface HeroPipelineProps {
   lenisRef: MutableRefObject<Lenis | null>;
   onProgress: (value: number) => void;
   onStepJump: (index: number) => void;
+  xray: boolean;
+  xrayRef: MutableRefObject<boolean>;
+  onToggleXray: () => void;
 }
 
-function PipelineSection({ activeStep, lenisRef, onProgress, onStepJump }: Omit<HeroPipelineProps, 'progressRef' | 'scanTrigger'>) {
+function PipelineSection({ activeStep, lenisRef, onProgress, onStepJump }: Pick<HeroPipelineProps, 'activeStep' | 'lenisRef' | 'onProgress' | 'onStepJump'>) {
   const sectionRef = useRef<HTMLElement | null>(null);
   const panelsRef = useRef<HTMLDivElement | null>(null);
 
@@ -106,6 +110,7 @@ function PipelineSection({ activeStep, lenisRef, onProgress, onStepJump }: Omit<
     const lenis = lenisRef.current;
     if (lenis) {
       lenis.scrollTo(target, {
+        immediate: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
         duration: 0.9,
         easing: (value) => 1 - (1 - value) ** 4,
         lock: true,
@@ -166,7 +171,7 @@ function PipelineSection({ activeStep, lenisRef, onProgress, onStepJump }: Omit<
   );
 }
 
-export function HeroPipeline({ progressRef, scanTrigger, activeStep, lenisRef, onProgress, onStepJump }: HeroPipelineProps) {
+export function HeroPipeline({ progressRef, scanTrigger, activeStep, lenisRef, onProgress, onStepJump, xray, xrayRef, onToggleXray }: HeroPipelineProps) {
   const smallViewport = useSmallViewport();
 
   return (
@@ -177,12 +182,15 @@ export function HeroPipeline({ progressRef, scanTrigger, activeStep, lenisRef, o
         ) : (
           <SceneErrorBoundary fallback={<DroneFallback />}>
             <Suspense fallback={<DroneFallback />}>
-              <DroneScene progressRef={progressRef} scanTrigger={scanTrigger} />
+              <DroneScene progressRef={progressRef} scanTrigger={scanTrigger} xrayRef={xrayRef} />
             </Suspense>
           </SceneErrorBoundary>
         )}
         <div className="stage-readout stage-readout--top"><span>CORE / BLDC-04</span><span>36° 49′ 31.2″ N</span></div>
         <div className="stage-readout stage-readout--bottom"><span>DRONE SYSTEM / EXPLODED VIEW</span><span>SCROLL TO DECONSTRUCT ↓</span></div>
+      </div>
+      <div className="experience__hud">
+        <XrayHud enabled={xray} onToggle={onToggleXray} />
       </div>
       <div className="experience__content">
         <section className="hero-section" id="top" aria-labelledby="hero-heading">
@@ -196,7 +204,7 @@ export function HeroPipeline({ progressRef, scanTrigger, activeStep, lenisRef, o
                 <a className="button button--primary" href="#lead-project">PITCH &amp; LEAD <span aria-hidden="true">↗</span></a>
                 <a className="button button--ghost" href="#builds">INSPECT REAL BUILDS <span aria-hidden="true">↓</span></a>
               </div>
-              <div className="hero-footnote"><span>01 / 04</span><span>IDEATE → SIMULATE → PROTOTYPE → SHARE</span></div>
+              <div className="hero-footnote"><span>01 / 04</span><span>IDEATE → PROTOTYPE → VALIDATE → SHARE</span></div>
             </div>
             <div className="hero-corner-note" aria-hidden="true"><span>REAL HARDWARE</span><span>OPEN LEADERSHIP</span><span>SHARED LEARNING</span></div>
           </div>
@@ -273,7 +281,10 @@ export function TracksSection() {
 }
 
 function BuildCard({ build, index }: { build: VerifiedBuild; index: number }) {
-  const chips = [...build.namedSoftware, ...build.namedHardware];
+  const stacks = [
+    { label: 'HARDWARE', names: build.namedHardware },
+    { label: 'SOFTWARE', names: build.namedSoftware },
+  ];
   return (
     <article className="build-card">
       <div className="build-card__media">
@@ -287,17 +298,29 @@ function BuildCard({ build, index }: { build: VerifiedBuild; index: number }) {
             allow="encrypted-media; picture-in-picture; web-share"
           />
         </div>
-        <a className="media-open" href={build.postUrl} target="_blank" rel="noreferrer">OPEN ORIGINAL REEL <span aria-hidden="true">↗</span></a>
       </div>
       <div className="build-card__content">
         <div className="build-card__meta"><span>{build.track ?? 'TEAM PROJECT'}</span><time dateTime={build.postedAt}>{build.postedAt}</time></div>
         <h3>{build.projectName}</h3>
         <p className="build-card__summary">{build.summary}</p>
-        <div className="stack-list" aria-label="Technologies explicitly named in the source">
-          {chips.length > 0 ? chips.map((chip) => <span className="stack-chip" key={chip}>{chip}</span>) : <span className="stack-chip stack-chip--muted">STACK NOT NAMED IN SOURCE</span>}
-        </div>
+        {stacks.map((stack) => (
+          <div className="stack-row" key={stack.label}>
+            <span className="micro-label">{stack.label}</span>
+            <div className="stack-list">
+              {stack.names.length > 0
+                ? stack.names.map((name) => <span className="stack-chip" key={name}>{name}</span>)
+                : <span className="stack-chip stack-chip--muted">NOT NAMED IN SOURCE</span>}
+            </div>
+          </div>
+        ))}
+        <p className="source-note">SOURCE: TEAM CAPTION (SELF-REPORTED) · CONFIDENCE: {build.confidence.toUpperCase()}</p>
         <p className="source-note">{build.sourceNote}</p>
-        {build.projectUrl && <a className="text-link" href={build.projectUrl} target="_blank" rel="noreferrer">VISIT PROJECT SITE <span aria-hidden="true">↗</span></a>}
+        <div className="build-card__links">
+          <a className="text-link" href={build.postUrl} target="_blank" rel="noreferrer">VIEW BUILD <span aria-hidden="true">↗</span></a>
+          {build.projectUrl && <a className="text-link" href={build.projectUrl} target="_blank" rel="noreferrer">VISIT PROJECT SITE <span aria-hidden="true">↗</span></a>}
+          {build.repoUrl && <a className="text-link" href={build.repoUrl} target="_blank" rel="noreferrer">VIEW REPO <span aria-hidden="true">↗</span></a>}
+        </div>
+        {!build.repoUrl && <p className="source-note">Repository link not publicly confirmed.</p>}
         <details className="evidence-details">
           <summary>Evidence &amp; limitations</summary>
           <p>{build.limitations}</p>

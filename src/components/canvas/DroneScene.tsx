@@ -26,6 +26,7 @@ import {
   Color,
   Group,
   Mesh,
+  type Material,
   Shape,
   Vector3,
   type ShaderMaterial,
@@ -38,8 +39,10 @@ import {
 export interface DroneSceneProps {
   /** Scroll-controlled assembly progress, normalized from assembled (0) to exploded (1). */
   progressRef: MutableRefObject<number>;
-  /** Increment only for a direct step-00 <-> step-04 jump. */
+  /** Increment on each pipeline step change or X-Ray toggle. */
   scanTrigger: number;
+  /** Whether X-Ray / exploded spec mode is on. */
+  xrayRef: MutableRefObject<boolean>;
 }
 
 interface ModelManifest {
@@ -199,6 +202,78 @@ function TechnicalLabel({ progressRef, title, detail, position, align = 'left' }
   );
 }
 
+/** Fades the shell meshes of a group so the parts inside read through in X-Ray mode. */
+function useXrayFade(
+  group: MutableRefObject<Group | null>,
+  xrayAmount: MutableRefObject<number>,
+  progressRef: MutableRefObject<number>,
+) {
+  const applied = useRef(1);
+  useFrame(() => {
+    // Slightly stronger once scroll is past 40%.
+    const depth = progressRef.current >= 0.4 ? 0.85 : 0.72;
+    const opacity = 1 - xrayAmount.current * depth;
+    if (!group.current || Math.abs(opacity - applied.current) < 0.002) return;
+    applied.current = opacity;
+    group.current.traverse((object) => {
+      const mesh = object as Mesh;
+      if (!mesh.isMesh || mesh.userData.xrayKeep) return;
+      const material = mesh.material as Material;
+      const transparent = opacity < 0.999;
+      if (material.transparent !== transparent) {
+        material.transparent = transparent;
+        material.depthWrite = !transparent;
+        material.needsUpdate = true;
+      }
+      material.opacity = opacity;
+    });
+  });
+}
+
+/** Flight-controller layer, only visible in X-Ray mode. */
+function ControlBoard({
+  progressRef,
+  xrayAmount,
+}: {
+  progressRef: MutableRefObject<number>;
+  xrayAmount: MutableRefObject<number>;
+}) {
+  const board = useRef<Group>(null);
+
+  useFrame(() => {
+    if (!board.current) return;
+    const amount = xrayAmount.current;
+    board.current.visible = amount > 0.02;
+    board.current.position.y = 0.2 + EXPLODE(progressRef.current) * 0.6;
+    board.current.scale.setScalar(0.6 + amount * 0.4);
+  });
+
+  return (
+    <group ref={board} visible={false}>
+      <mesh>
+        <boxGeometry args={[0.78, 0.035, 0.56]} />
+        <meshStandardMaterial color="#0f4a3c" metalness={0.35} roughness={0.45} />
+      </mesh>
+      <mesh position={[0, 0.045, 0]}>
+        <boxGeometry args={[0.2, 0.05, 0.2]} />
+        <meshStandardMaterial color="#151b1f" {...metal} />
+      </mesh>
+      {[-0.19, -0.11, 0.13, 0.21].map((z) => (
+        <mesh key={z} position={[0, 0.024, z]}>
+          <boxGeometry args={[0.66, 0.008, 0.012]} />
+          <meshStandardMaterial color="#d78143" {...metal} />
+        </mesh>
+      ))}
+      {[-0.27, 0.27].map((x) => (
+        <mesh key={x} position={[x, 0.045, 0.02]}>
+          <boxGeometry args={[0.12, 0.045, 0.14]} />
+          <meshStandardMaterial color="#879198" {...metal} />
+        </mesh>
+      ))}
+    </group>
+  );
+}
+
 function ArmStructure() {
   return (
     <group>
@@ -240,7 +315,11 @@ function MotorAssembly({
   progressRef,
   reducedMotion,
   labelAlign,
+  xrayAmount,
+  labelProgressRef,
 }: {
+  xrayAmount: MutableRefObject<number>;
+  labelProgressRef: MutableRefObject<number>;
   angle: number;
   progressRef: MutableRefObject<number>;
   reducedMotion: boolean;
@@ -251,6 +330,7 @@ function MotorAssembly({
   const motorShell = useRef<Group>(null);
   const rotor = useRef<Group>(null);
   const hub = useRef<Group>(null);
+  useXrayFade(motorShell, xrayAmount, progressRef);
 
   useFrame((_, delta) => {
     const e = EXPLODE(progressRef.current);
@@ -269,7 +349,7 @@ function MotorAssembly({
       <group ref={root}>
         <ArmStructure />
         <TechnicalLabel
-          progressRef={progressRef}
+          progressRef={labelProgressRef}
           title="01 / CARBON ARM"
           detail="CFRP · torsion spar"
           position={[1.16, 0.27, 0.08]}
@@ -327,7 +407,7 @@ function MotorAssembly({
             </mesh>
           ))}
           <TechnicalLabel
-            progressRef={progressRef}
+            progressRef={labelProgressRef}
             title="02 / ROTOR"
             detail="BLDC · rotor stack"
             position={[0.1, 0.54, 0.28]}
@@ -345,7 +425,7 @@ function MotorAssembly({
           </mesh>
         </group>
         <TechnicalLabel
-          progressRef={progressRef}
+          progressRef={labelProgressRef}
           title="03 / STATOR WINDING"
           detail="Cu · laminated core"
           position={[2.38, 0.49, 0.26]}
@@ -371,7 +451,7 @@ function ProceduralCore() {
         <cylinderGeometry args={[0.57, 0.67, 0.16, 40]} />
         <meshStandardMaterial color="#12191d" metalness={0.9} roughness={0.23} />
       </mesh>
-      <mesh position={[0, 0.13, 0]}>
+      <mesh position={[0, 0.13, 0]} userData={{ xrayKeep: true }}>
         <torusGeometry args={[0.63, 0.045, 12, 48]} />
         <meshStandardMaterial color="#b9703b" metalness={0.9} roughness={0.22} />
       </mesh>
@@ -470,13 +550,18 @@ function CentralBody({ modelPath }: { modelPath: string | null }) {
 function CentralSubsystems({
   progressRef,
   modelPath,
+  xrayAmount,
+  labelProgressRef,
 }: {
+  labelProgressRef: MutableRefObject<number>;
   progressRef: MutableRefObject<number>;
   modelPath: string | null;
+  xrayAmount: MutableRefObject<number>;
 }) {
   const body = useRef<Group>(null);
   const stator = useRef<Group>(null);
   const lidar = useRef<Group>(null);
+  useXrayFade(body, xrayAmount, progressRef);
 
   useFrame(() => {
     const e = EXPLODE(progressRef.current);
@@ -498,7 +583,7 @@ function CentralSubsystems({
           </mesh>
         ))}
         <TechnicalLabel
-          progressRef={progressRef}
+          progressRef={labelProgressRef}
           title="04 / ACTUATOR CORE"
           detail="BLDC · precision stack"
           position={[0.16, 0.28, 0.35]}
@@ -533,7 +618,7 @@ function CentralSubsystems({
           );
         })}
         <TechnicalLabel
-          progressRef={progressRef}
+          progressRef={labelProgressRef}
           title="05 / LIDAR"
           detail="360° optical sweep"
           position={[0.03, 0.08, 1.08]}
@@ -624,7 +709,9 @@ function DroneAssembly({
   reducedMotion,
   modelPath,
   bloomEnabled,
+  xrayRef,
 }: {
+  xrayRef: MutableRefObject<boolean>;
   progressRef: MutableRefObject<number>;
   scanTrigger: number;
   reducedMotion: boolean;
@@ -633,12 +720,22 @@ function DroneAssembly({
 }) {
   const rig = useRef<Group>(null);
   const { pointer } = useThree();
+  const xrayAmount = useRef(0);
+  /** Scroll progress, pushed toward the exploded state while X-Ray is on. */
+  const assemblyRef = useRef(progressRef.current);
 
   useFrame((_, delta) => {
+    const target = xrayRef.current ? 1 : 0;
+    xrayAmount.current += (target - xrayAmount.current) * (1 - Math.exp(-delta * 4));
+    if (Math.abs(target - xrayAmount.current) < 0.001) xrayAmount.current = target;
+    const scroll = progressRef.current;
+    assemblyRef.current = scroll + (Math.max(scroll, 0.85) - scroll) * xrayAmount.current;
+
     if (!rig.current) return;
     const damping = 1 - Math.exp(-delta * 4.5);
-    const targetYaw = reducedMotion ? 0 : pointer.x * 0.12;
-    const targetPitch = reducedMotion ? 0 : -pointer.y * 0.075;
+    // The assembly turns with the pipeline, so each step is seen from a new angle.
+    const targetYaw = reducedMotion ? 0 : scroll * Math.PI * 0.45 + pointer.x * 0.12;
+    const targetPitch = reducedMotion ? 0 : scroll * 0.08 - pointer.y * 0.075;
     rig.current.rotation.y += (targetYaw - rig.current.rotation.y) * damping;
     rig.current.rotation.x += (targetPitch - rig.current.rotation.x) * damping;
   });
@@ -647,11 +744,12 @@ function DroneAssembly({
     <>
       <StudioLighting />
       <group ref={rig}>
-        <CentralSubsystems progressRef={progressRef} modelPath={modelPath} />
-        <MotorAssembly angle={0} progressRef={progressRef} reducedMotion={reducedMotion} labelAlign="left" />
-        <MotorAssembly angle={Math.PI} progressRef={progressRef} reducedMotion={reducedMotion} labelAlign="right" />
-        <MotorAssembly angle={-Math.PI / 2} progressRef={progressRef} reducedMotion={reducedMotion} labelAlign="left" />
-        <MotorAssembly angle={Math.PI / 2} progressRef={progressRef} reducedMotion={reducedMotion} labelAlign="right" />
+        <CentralSubsystems progressRef={assemblyRef} modelPath={modelPath} xrayAmount={xrayAmount} labelProgressRef={progressRef} />
+        <ControlBoard progressRef={assemblyRef} xrayAmount={xrayAmount} />
+        <MotorAssembly angle={0} progressRef={assemblyRef} reducedMotion={reducedMotion} labelAlign="left" xrayAmount={xrayAmount} labelProgressRef={progressRef} />
+        <MotorAssembly angle={Math.PI} progressRef={assemblyRef} reducedMotion={reducedMotion} labelAlign="right" xrayAmount={xrayAmount} labelProgressRef={progressRef} />
+        <MotorAssembly angle={-Math.PI / 2} progressRef={assemblyRef} reducedMotion={reducedMotion} labelAlign="left" xrayAmount={xrayAmount} labelProgressRef={progressRef} />
+        <MotorAssembly angle={Math.PI / 2} progressRef={assemblyRef} reducedMotion={reducedMotion} labelAlign="right" xrayAmount={xrayAmount} labelProgressRef={progressRef} />
         <mesh position={[0, -0.88, 0]} rotation={[-Math.PI / 2, 0, 0]}>
           <circleGeometry args={[2.85, 64]} />
           <meshBasicMaterial color="#10171a" transparent opacity={0.62} />
@@ -671,7 +769,7 @@ function DroneAssembly({
   );
 }
 
-export function DroneScene({ progressRef, scanTrigger }: DroneSceneProps) {
+export function DroneScene({ progressRef, scanTrigger, xrayRef }: DroneSceneProps) {
   const isMobile = useIsMobile();
   const reducedMotion = useReducedMotion();
   const modelPath = useOptionalModelPath();
@@ -733,6 +831,7 @@ export function DroneScene({ progressRef, scanTrigger }: DroneSceneProps) {
             <Suspense fallback={null}>
               <DroneAssembly
                 progressRef={progressRef}
+                xrayRef={xrayRef}
                 scanTrigger={scanTrigger}
                 reducedMotion={reducedMotion}
                 modelPath={modelPath}

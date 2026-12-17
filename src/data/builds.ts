@@ -16,6 +16,8 @@ export interface VerifiedBuild {
   confidence: 'high' | 'medium';
   limitations: string;
   projectUrl?: string;
+  /** Set only when the repository is confirmed to be the source of this project. */
+  repoUrl?: string;
 }
 
 // Projects are included only where the account's public caption names a real build or website.
@@ -69,6 +71,7 @@ export const verifiedBuilds: readonly VerifiedBuild[] = [
     confidence: 'medium',
     limitations: 'The caption supports a website project, but does not name a framework, language, or hardware/software stack.',
     projectUrl: 'https://bhoomika-dental-clinic.pages.dev/',
+    repoUrl: 'https://github.com/samarthsm620-prog/bhoomika-dental-clinic',
   },
   {
     postId: 'DdMZ7otToot',

@@ -390,11 +390,40 @@ h1 em, h2 em { color: var(--muted); font-style: normal; }
   color: #00f0ff;
 }
 
-.watcher-face { position: fixed; z-index: 55; right: 12px; bottom: 44px; width: 48px; height: 48px; color: var(--muted-bright); pointer-events: none; }
-.watcher-face[data-mood='happy'] { color: var(--cyan); }
-.watcher-face[data-mood='sad'] { color: var(--orange); }
-.watcher-face__shell { fill: rgba(9,10,12,.9); stroke: currentColor; stroke-width: 1.5; }
-.watcher-face__socket { fill: #15181d; stroke: var(--line-strong); }
-.watcher-face__pupil { fill: currentColor; }
-.watcher-face__mouth { fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; }
-@media (max-width: 760px) { .watcher-face { right: 8px; bottom: 36px; width: 38px; height: 38px; } }
+.watcher { position: fixed; z-index: 55; right: 12px; bottom: 44px; width: 72px; height: 72px; }
+.watcher__character { width: 100%; height: 100%; cursor: pointer; transition: opacity .5s ease .35s, transform .5s ease .35s, filter .5s ease .35s; }
+.watcher-face { display: block; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 0 10px rgba(0,240,255,.45)); animation: watcher-float 3.2s ease-in-out infinite; }
+.watcher-face__antenna { fill: none; stroke: #9fdcf0; stroke-width: 2.5; stroke-linecap: round; }
+.watcher-face__bulb { fill: var(--cyan); }
+.watcher-face[data-mood='sad'] .watcher-face__bulb { fill: var(--orange); }
+.watcher-face__ear { fill: #6fc4de; }
+.watcher-face__blush { fill: #ff8fb1; opacity: .45; transition: opacity .25s ease; }
+.watcher-face[data-mood='happy'] .watcher-face__blush { opacity: .8; }
+.watcher-face__eyes { transform-box: fill-box; transform-origin: center; animation: watcher-blink 4.5s infinite; }
+.watcher-face__mouth { fill: none; stroke: #14202b; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.watcher-face[data-mood='happy'] .watcher-face__mouth { fill: #ff6f91; }
+.watcher-face__tear { fill: #3bbcf0; opacity: 0; }
+.watcher-face[data-mood='sad'] .watcher-face__tear { opacity: 1; }
+.watcher-face__shy-eyes { fill: none; stroke: #14202b; stroke-width: 3; stroke-linecap: round; opacity: 0; }
+.watcher.is-open .watcher-face__eyes, .watcher.is-open .watcher-face__tear { opacity: 0; animation: none; }
+.watcher.is-open .watcher-face__shy-eyes { opacity: 1; }
+.watcher.is-open .watcher-face__blush { opacity: 1; }
+.watcher.is-open .watcher__character { opacity: 0; transform: scale(1.35) rotate(-12deg); filter: blur(10px); pointer-events: none; }
+.watcher__sparkles { position: absolute; inset: 0; pointer-events: none; }
+.watcher__sparkles i { position: absolute; top: 50%; left: 50%; width: 6px; height: 6px; border-radius: 50%; background: var(--cyan); opacity: 0; }
+.watcher__sparkles i:nth-child(even) { background: #ff8fb1; }
+.watcher.is-open .watcher__sparkles i { animation: watcher-sparkle .8s ease-out .35s; }
+.watcher__sparkles i:nth-child(1) { --x: -48px; --y: -10px; }
+.watcher__sparkles i:nth-child(2) { --x: -34px; --y: -40px; }
+.watcher__sparkles i:nth-child(3) { --x: 0px; --y: -52px; }
+.watcher__sparkles i:nth-child(4) { --x: 26px; --y: -34px; }
+.watcher__sparkles i:nth-child(5) { --x: 34px; --y: 6px; }
+.watcher__sparkles i:nth-child(6) { --x: 16px; --y: 38px; }
+.watcher__sparkles i:nth-child(7) { --x: -22px; --y: 42px; }
+.watcher__sparkles i:nth-child(8) { --x: -52px; --y: 24px; }
+.watcher__submit { position: absolute; top: 50%; right: 0; min-height: 46px; padding: 0 1.1rem; border: 0; border-radius: 999px; background: var(--orange); color: var(--obsidian); box-shadow: 0 0 22px rgba(255,77,0,.55); cursor: pointer; font: 700 .65rem var(--mono); letter-spacing: .08em; white-space: nowrap; opacity: 0; pointer-events: none; transform: translateY(-50%) scale(.6); transition: opacity .3s ease, transform .3s ease; }
+.watcher.is-open .watcher__submit { opacity: 1; pointer-events: auto; transform: translateY(-50%) scale(1); transition: opacity .35s ease .55s, transform .35s cubic-bezier(.3,1.7,.5,1) .55s; }
+@keyframes watcher-float { 50% { transform: translateY(-5px); } }
+@keyframes watcher-blink { 0%, 93%, 100% { transform: scaleY(1); } 96% { transform: scaleY(.1); } }
+@keyframes watcher-sparkle { 0% { opacity: 1; transform: translate(0, 0) scale(1.2); } 100% { opacity: 0; transform: translate(var(--x), var(--y)) scale(.2); } }
+@media (max-width: 760px) { .watcher { right: 8px; bottom: 36px; width: 56px; height: 56px; } }

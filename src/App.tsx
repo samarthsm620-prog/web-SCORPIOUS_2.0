@@ -95,7 +95,7 @@ export default function App() {
         <LeadProjectSection onPitch={() => setBuilderOpen(true)} />
       </main>
       <SiteFooter />
-      <WatcherFace />
+      <WatcherFace onSubmit={() => setBuilderOpen(true)} />
       <SquadBuilder open={builderOpen} onClose={() => setBuilderOpen(false)} />
     </>
   );

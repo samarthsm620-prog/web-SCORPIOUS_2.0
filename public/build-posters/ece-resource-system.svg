@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="840" viewBox="0 0 720 840" fill="none">
+  <defs><linearGradient id="bg" x1="39" y1="28" x2="677" y2="814" gradientUnits="userSpaceOnUse"><stop stop-color="#1A2025"/><stop offset="1" stop-color="#080A0C"/></linearGradient><linearGradient id="board" x1="200" y1="170" x2="539" y2="612" gradientUnits="userSpaceOnUse"><stop stop-color="#27383A"/><stop offset="1" stop-color="#172023"/></linearGradient></defs>
+  <path fill="url(#bg)" d="M0 0h720v840H0z"/><g stroke="#687780" stroke-opacity=".2"><path d="M0 120h720M0 240h720M0 360h720M0 480h720M0 600h720M0 720h720M120 0v840M240 0v840M360 0v840M480 0v840M600 0v840"/></g>
+  <path d="M206 188h316v405H206z" fill="url(#board)" stroke="#9AA6AB" stroke-width="3"/>
+  <path d="M269 245h185v192H269z" fill="#101719" stroke="#78868C" stroke-width="3"/><path d="M292 269h139v143H292z" fill="#151E22" stroke="#FF4F00" stroke-width="3"/>
+  <path d="M308 300h107M308 326h70M308 352h92M308 378h50" stroke="#AAB6B9" stroke-width="5" stroke-linecap="round"/>
+  <path d="M244 210v30M277 210v30M310 210v30M343 210v30M376 210v30M409 210v30M442 210v30M475 210v30M244 437v34M277 437v34M310 437v34M343 437v34M376 437v34M409 437v34M442 437v34M475 437v34" stroke="#D2D9DC" stroke-width="5" stroke-linecap="round"/>
+  <path d="M224 506h63v47h-63zM441 506h63v47h-63z" fill="#0C1113" stroke="#9EAAAF" stroke-width="2"/><circle cx="472" cy="529" r="12" fill="#FF4F00"/>
+  <path d="M160 303h46M160 339h46M160 375h46M522 303h49M522 339h49M522 375h49" stroke="#FF4F00" stroke-width="2" stroke-dasharray="5 5"/>
+  <path d="M90 714h540" stroke="#FF4F00" stroke-width="2"/><path d="M90 734h214M90 750h128" stroke="#A0ABB2" stroke-opacity=".55" stroke-width="2"/><circle cx="90" cy="126" r="7" fill="#FF4F00"/><path d="M108 126h112" stroke="#C7D0D4" stroke-opacity=".55" stroke-width="2"/>
+</svg>

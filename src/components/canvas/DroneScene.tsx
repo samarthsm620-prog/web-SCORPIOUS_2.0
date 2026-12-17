@@ -6,11 +6,10 @@ import {
   useRef,
   useState,
   type ErrorInfo,
-  type CSSProperties,
   type MutableRefObject,
   type ReactNode,
 } from 'react';
-import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import { Canvas, useFrame } from '@react-three/fiber';
 import {
   Bloom,
   EffectComposer,
@@ -18,7 +17,6 @@ import {
 import {
   ContactShadows,
   Environment,
-  Html,
   Lightformer,
   PerformanceMonitor,
   useGLTF,
@@ -38,10 +36,13 @@ import {
   SCANLINE_FRAGMENT_SHADER,
   SCANLINE_VERTEX_SHADER,
 } from '../../shaders/scanline';
+import { DRONE_CALLOUTS } from '../../data/droneCallouts';
 
 export interface DroneSceneProps {
   /** Scroll-controlled assembly progress, normalized from assembled (0) to exploded (1). */
   progressRef: MutableRefObject<number>;
+  /** DOM lane rendered by the hero outside the Canvas; the scene updates its projected anchors. */
+  calloutLayerRef: MutableRefObject<HTMLDivElement | null>;
   /** Increment on each pipeline step change or X-Ray toggle. */
   scanTrigger: number;
   /** Whether X-Ray / exploded spec mode is on. */
@@ -202,126 +203,6 @@ function useOptionalModelPath(): string | null {
   }, []);
 
   return path;
-}
-
-interface DroneCallout {
-  index: string;
-  material: string;
-  title: string;
-  detail: string;
-  anchor: [number, number, number];
-  lane: 'left' | 'right';
-  laneTop: string;
-}
-
-const DRONE_CALLOUTS: DroneCallout[] = [
-  { index: '01', material: 'CFRP', title: 'Carbon Arm', detail: 'Torsion spar', anchor: [1.32, 0.16, 0.06], lane: 'left', laneTop: '24%' },
-  { index: '02', material: 'BLDC', title: 'Rotor', detail: 'Rotor stack', anchor: [2.2, 0.66, 0.16], lane: 'right', laneTop: '18%' },
-  { index: '03', material: 'Cu', title: 'Stator Winding', detail: 'Laminated core', anchor: [2.35, 0.45, 0.08], lane: 'right', laneTop: '42%' },
-  { index: '04', material: 'ACTUATOR', title: 'Actuator Core', detail: 'Precision stack', anchor: [0.16, 0.36, 0.28], lane: 'left', laneTop: '62%' },
-  { index: '05', material: 'LiDAR', title: 'LiDAR', detail: '360° optical sweep', anchor: [0.02, 0.82, 0.72], lane: 'right', laneTop: '70%' },
-];
-
-function CalloutBadge({ callout, activeRef }: { callout: DroneCallout; activeRef: MutableRefObject<number> }) {
-  const rootRef = useRef<HTMLDivElement>(null);
-
-  useFrame(() => {
-    const root = rootRef.current;
-    if (!root) return;
-    const active = activeRef.current >= 0.38;
-    root.classList.toggle('is-active', active);
-    root.setAttribute('aria-hidden', active ? 'false' : 'true');
-  });
-
-  return (
-    <div
-      ref={rootRef}
-      className={`drone-callout drone-callout--${callout.lane}`}
-      style={{ '--lane-top': callout.laneTop } as CSSProperties}
-      role="note"
-      aria-label={`${callout.index} ${callout.title}: ${callout.detail}`}
-      aria-hidden="true"
-    >
-      <span className="drone-callout__anchor" aria-hidden="true" />
-      <span className="drone-callout__leader" aria-hidden="true" />
-      <span className="drone-callout__badge">
-        <span className="drone-callout__tag">{callout.index} · {callout.material}</span>
-        <strong>{callout.title}</strong>
-        <small>{callout.detail}</small>
-      </span>
-    </div>
-  );
-}
-
-function DroneCalloutOverlay({ activeRef, rigRef }: { activeRef: MutableRefObject<number>; rigRef: MutableRefObject<Group | null> }) {
-  const { camera, size } = useThree();
-  const layerRef = useRef<HTMLDivElement>(null);
-  const points = useMemo(() => DRONE_CALLOUTS.map(() => new Vector3()), []);
-  const projected = useMemo(() => DRONE_CALLOUTS.map(() => ({ x: 0, y: 0 })), []);
-
-  useFrame(() => {
-    const layer = layerRef.current;
-    const rig = rigRef.current;
-    if (!layer || !rig) return;
-    const active = activeRef.current >= 0.38;
-    layer.classList.toggle('is-active', active);
-    DRONE_CALLOUTS.forEach((callout, index) => {
-      const node = layer.children[index] as HTMLElement | undefined;
-      if (!node) return;
-      points[index].set(...callout.anchor);
-      rig.localToWorld(points[index]);
-      points[index].project(camera);
-      projected[index].x = (points[index].x * 0.5 + 0.5) * size.width;
-      projected[index].y = (-points[index].y * 0.5 + 0.5) * size.height;
-      node.style.setProperty('--anchor-x', `${projected[index].x}px`);
-      node.style.setProperty('--anchor-y', `${projected[index].y}px`);
-    });
-  });
-
-  return (
-    <Html fullscreen zIndexRange={[30, 0]}>
-      <div ref={layerRef} className="drone-callout-layer" aria-label="Exploded-view part callouts">
-        {DRONE_CALLOUTS.map((callout) => <CalloutBadge key={callout.index} callout={callout} activeRef={activeRef} />)}
-      </div>
-    </Html>
-  );
-}
-
-function MobileCalloutOverlay({ progressRef }: { progressRef: MutableRefObject<number> }) {
-  const layerRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    let frame = 0;
-    const sync = () => {
-      layerRef.current?.classList.toggle('is-active', progressRef.current >= 0.38);
-      frame = requestAnimationFrame(sync);
-    };
-    frame = requestAnimationFrame(sync);
-    return () => cancelAnimationFrame(frame);
-  }, [progressRef]);
-
-  return (
-    <div ref={layerRef} className="drone-callout-layer drone-callout-layer--mobile" aria-label="Exploded-view part callouts">
-      {DRONE_CALLOUTS.map((callout) => (
-        <div
-          className={`drone-callout drone-callout--${callout.lane}`}
-          style={{ '--lane-top': callout.laneTop } as CSSProperties}
-          role="note"
-          aria-label={`${callout.index} ${callout.title}: ${callout.detail}`}
-          aria-hidden="true"
-          key={callout.index}
-        >
-          <span className="drone-callout__anchor" aria-hidden="true" />
-          <span className="drone-callout__leader" aria-hidden="true" />
-          <span className="drone-callout__badge">
-            <span className="drone-callout__tag">{callout.index} · {callout.material}</span>
-            <strong>{callout.title}</strong>
-            <small>{callout.detail}</small>
-          </span>
-        </div>
-      ))}
-    </div>
-  );
 }
 
 /** Fades the shell meshes of a group so the parts inside read through in X-Ray mode. */
@@ -825,8 +706,10 @@ function DroneAssembly({
   modelPath,
   bloomEnabled,
   xrayRef,
+  calloutLayerRef,
 }: {
   xrayRef: MutableRefObject<boolean>;
+  calloutLayerRef: MutableRefObject<HTMLDivElement | null>;
   progressRef: MutableRefObject<number>;
   scanTrigger: number;
   reducedMotion: boolean;
@@ -837,19 +720,18 @@ function DroneAssembly({
   const floorRing = useRef<Mesh>(null);
   const pointer = useWindowPointer();
   const xrayAmount = useRef(0);
-  const calloutProgress = useRef(0);
   const elapsed = useRef(0);
-  /** Scroll progress, pushed toward the exploded state while X-Ray is on. */
+  /** Scroll chooses the engineering state; X-Ray pushes the model toward its exploded state. */
   const assemblyRef = useRef(1);
+  const calloutPoints = useMemo(() => DRONE_CALLOUTS.map(({ anchor }) => new Vector3(...anchor)), []);
 
-  useFrame((_, delta) => {
+  useFrame((state, delta) => {
     elapsed.current += Math.min(delta, 0.1);
     const t = elapsed.current;
     const target = xrayRef.current ? 1 : 0;
     xrayAmount.current += (target - xrayAmount.current) * (1 - Math.exp(-delta * 4));
     if (Math.abs(target - xrayAmount.current) < 0.001) xrayAmount.current = target;
     const scroll = progressRef.current;
-    calloutProgress.current = Math.max(scroll, xrayAmount.current);
     const opened = scroll + (Math.max(scroll, 0.85) - scroll) * xrayAmount.current;
     // On load the parts fly in and dock.
     const intro = reducedMotion ? 0 : 1 - Math.min(1, Math.max(0, (t - 0.4) / 2));
@@ -858,6 +740,11 @@ function DroneAssembly({
     if (!rig.current) return;
     const damping = 1 - Math.exp(-delta * 4.5);
     const live = reducedMotion ? 0 : 1;
+    if (!pointer.current.dragging) {
+      const settle = 1 - Math.exp(-delta * 2.8);
+      pointer.current.dragX += (0 - pointer.current.dragX) * settle;
+      pointer.current.dragY += (0 - pointer.current.dragY) * settle;
+    }
     // Scroll chooses the engineering state; hover and drag let the user inspect the model.
     const targetYaw = live * (scroll * Math.PI * 1.1 + pointer.current.x * 0.12 + pointer.current.dragX * 0.72);
     const targetPitch = live * (scroll * 0.08 - pointer.current.y * 0.05 - pointer.current.dragY * 0.42);
@@ -866,6 +753,18 @@ function DroneAssembly({
     rig.current.rotation.y += (targetYaw - rig.current.rotation.y) * damping;
     rig.current.rotation.x += (targetPitch - rig.current.rotation.x) * damping;
     rig.current.rotation.z += (targetRoll - rig.current.rotation.z) * damping;
+    const calloutLayer = calloutLayerRef.current;
+    if (calloutLayer) {
+      DRONE_CALLOUTS.forEach((callout, index) => {
+        const node = calloutLayer.children[index] as HTMLElement | undefined;
+        if (!node) return;
+        const point = calloutPoints[index].set(...callout.anchor);
+        rig.current!.localToWorld(point);
+        point.project(state.camera);
+        node.style.setProperty('--anchor-x', `${(point.x * 0.5 + 0.5) * state.size.width}px`);
+        node.style.setProperty('--anchor-y', `${(-point.y * 0.5 + 0.5) * state.size.height}px`);
+      });
+    }
     if (floorRing.current) {
       floorRing.current.rotation.z += delta * 0.12;
       floorRing.current.scale.setScalar(1 + Math.sin(t * 1.1) * 0.012);
@@ -893,7 +792,6 @@ function DroneAssembly({
         </mesh>
         <ScanlineSweep scanTrigger={scanTrigger} reducedMotion={reducedMotion} />
       </group>
-      <DroneCalloutOverlay activeRef={calloutProgress} rigRef={rig} />
       {bloomEnabled && (
         <EffectComposer multisampling={0}>
           <Bloom intensity={0.22} luminanceThreshold={1.2} luminanceSmoothing={0.18} mipmapBlur />
@@ -903,20 +801,39 @@ function DroneAssembly({
   );
 }
 
-export function DroneScene({ progressRef, scanTrigger, xrayRef }: DroneSceneProps) {
+export function DroneScene({ progressRef, scanTrigger, xrayRef, calloutLayerRef }: DroneSceneProps) {
+  const frameRef = useRef<HTMLDivElement | null>(null);
   const isMobile = useIsMobile();
   const reducedMotion = useReducedMotion();
   const modelPath = useOptionalModelPath();
   const [qualityDegraded, setQualityDegraded] = useState(false);
   const [staticAfterDecline, setStaticAfterDecline] = useState(false);
+  const [inView, setInView] = useState(true);
+  const [pageVisible, setPageVisible] = useState(() => typeof document === 'undefined' || !document.hidden);
 
-  const showStatic = isMobile || reducedMotion || staticAfterDecline || !hasWebGL();
+  useEffect(() => {
+    const element = frameRef.current;
+    const visibilityChanged = () => setPageVisible(!document.hidden);
+    document.addEventListener('visibilitychange', visibilityChanged);
+    const observer = element && typeof IntersectionObserver !== 'undefined'
+      ? new IntersectionObserver(([entry]) => setInView(Boolean(entry?.isIntersecting)), { rootMargin: '100px 0px' })
+      : null;
+    if (element) observer?.observe(element);
+    return () => {
+      observer?.disconnect();
+      document.removeEventListener('visibilitychange', visibilityChanged);
+    };
+  }, []);
+
+  const showStatic = reducedMotion || staticAfterDecline || !hasWebGL();
+  const sceneActive = inView && pageVisible;
 
   return (
     <div
+      ref={frameRef}
       className="drone-canvas-frame"
       role="img"
-      aria-label="SCORPIOUS_2.0 autonomous quad drone and BLDC actuator assembly, with interactive exploded view on larger screens"
+      aria-label="SCORPIOUS_2.0 autonomous quad drone and BLDC actuator assembly, with a drag-to-inspect exploded view"
       style={{ position: 'relative', width: '100%', height: '100%', overflow: 'hidden' }}
     >
       <img
@@ -936,13 +853,13 @@ export function DroneScene({ progressRef, scanTrigger, xrayRef }: DroneSceneProp
           pointerEvents: 'none',
         }}
       />
-      {isMobile && <MobileCalloutOverlay progressRef={progressRef} />}
-      {!isMobile && !reducedMotion && !staticAfterDecline && hasWebGL() && (
+      {!reducedMotion && !staticAfterDecline && hasWebGL() && (
         <Canvas
-          dpr={qualityDegraded ? 1 : [1, 2]}
+          dpr={qualityDegraded ? 1 : isMobile ? [1, 1.35] : [1, 1.75]}
+          frameloop={sceneActive ? 'always' : 'never'}
           camera={{ position: [4.6, 4.2, 6.4], fov: 42, near: 0.1, far: 60 }}
-          gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}
-          shadows
+          gl={{ antialias: !isMobile, alpha: true, powerPreference: 'high-performance' }}
+          shadows={!isMobile}
           style={{
             position: 'absolute',
             inset: 0,
@@ -951,7 +868,7 @@ export function DroneScene({ progressRef, scanTrigger, xrayRef }: DroneSceneProp
             opacity: showStatic ? 0 : 1,
             transition: 'opacity 650ms ease',
             pointerEvents: 'auto',
-            touchAction: 'none',
+            touchAction: isMobile ? 'pan-y' : 'none',
           }}
         >
           <color attach="background" args={['#0A0B0D']} />
@@ -968,7 +885,8 @@ export function DroneScene({ progressRef, scanTrigger, xrayRef }: DroneSceneProp
                 scanTrigger={scanTrigger}
                 reducedMotion={reducedMotion}
                 modelPath={modelPath}
-                bloomEnabled={!qualityDegraded}
+                bloomEnabled={!qualityDegraded && !isMobile}
+                calloutLayerRef={calloutLayerRef}
               />
             </Suspense>
           </PerformanceMonitor>

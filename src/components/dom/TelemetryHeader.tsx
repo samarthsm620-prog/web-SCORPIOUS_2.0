@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { BrandLockup } from './BrandLogo';
+import { BrandHomeLink } from './BrandLogo';
 
 interface TelemetryHeaderProps {
   onPitch: () => void;
@@ -8,8 +8,8 @@ interface TelemetryHeaderProps {
 const links = [
   { href: '#builds', label: '// BUILDS' },
   { href: '#pipeline', label: '// PIPELINE' },
-  { href: '#lead-project', label: '// LEAD_A_PROJECT' },
-  { href: '#instagram', label: '// INSTAGRAM' },
+  { href: '#lead-project', label: '// LAB_SPEC' },
+  { href: '#team-contact', label: '// CONTACT' },
 ];
 
 export default function TelemetryHeader({ onPitch }: TelemetryHeaderProps) {
@@ -21,9 +21,7 @@ export default function TelemetryHeader({ onPitch }: TelemetryHeaderProps) {
     <>
       <a className="skip-link" href="#main-content">Skip to content</a>
       <header className="site-header">
-        <a className="brand-lockup" href="#top" aria-label="SCORPIOUS 2.0 home" onClick={closeMenu}>
-          <BrandLockup />
-        </a>
+        <BrandHomeLink onClick={closeMenu} />
 
         <div className="header-system" aria-hidden="true">
           <span className="status-dot" /> OPEN STUDENT ENGINEERING COLLECTIVE
@@ -46,7 +44,7 @@ export default function TelemetryHeader({ onPitch }: TelemetryHeaderProps) {
             <a key={link.href} href={link.href} onClick={closeMenu}>{link.label}</a>
           ))}
           <button className="button button--small button--primary nav-pitch" type="button" onClick={() => { closeMenu(); onPitch(); }}>
-            PITCH &amp; LEAD <span aria-hidden="true">↗</span>
+            LAB SPEC <span aria-hidden="true">↗</span>
           </button>
         </nav>
       </header>

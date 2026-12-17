@@ -18,25 +18,25 @@ export const tracks: readonly TrackInfo[] = [
   {
     name: 'Robotics / Drones',
     index: '01',
-    description: 'Flight controllers, actuators, airframes, and control loops.',
-    accent: 'orange',
-  },
-  {
-    name: 'Cybersecurity / IoT',
-    index: '02',
-    description: 'RF, kernel, network, and device security tests.',
+    description: 'Flight controllers, actuators, airframes, sensing, and control loops.',
     accent: 'orange',
   },
   {
     name: 'Edge AI',
+    index: '02',
+    description: 'Object detection, annotation pipelines, GPU training, and practical inference.',
+    accent: 'orange',
+  },
+  {
+    name: 'Cybersecurity / IoT',
     index: '03',
-    description: 'YOLO11n training, annotation flows, and GPU inference.',
+    description: 'Raspberry Pi, Tailscale, telemetry, and secure network integration in progress.',
     accent: 'orange',
   },
   {
     name: 'Embedded / Full-Stack',
     index: '04',
-    description: 'Arduino boards, sensors, and serial telemetry.',
+    description: 'Arduino boards, learning resources, web systems, and device telemetry.',
     accent: 'orange',
   },
 ] as const;

@@ -4,10 +4,10 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import type Lenis from 'lenis';
 import type { MutableRefObject } from 'react';
 import { verifiedBuilds, type VerifiedBuild } from '../../data/builds';
-import { teamProfile } from '../../data/teamProfile';
 import SceneErrorBoundary from './SceneErrorBoundary';
 import { BrandEmblem, BrandLockup } from './BrandLogo';
 import XrayHud from './XrayHud';
+import DroneCalloutOverlay from './DroneCalloutOverlay';
 const DroneScene = lazy(() => import('../canvas/DroneScene'));
 
 function useSmallViewport(): boolean {
@@ -174,24 +174,27 @@ function PipelineSection({ activeStep, lenisRef, onProgress, onStepJump }: Pick<
 
 export function HeroPipeline({ progressRef, scanTrigger, activeStep, lenisRef, onProgress, onStepJump, xray, xrayRef, onToggleXray }: HeroPipelineProps) {
   const smallViewport = useSmallViewport();
+  const calloutLayerRef = useRef<HTMLDivElement | null>(null);
 
   return (
-    <section className="experience" aria-label="SCORPIOUS engineering hero and pipeline">
+    <section className={`experience${xray ? ' is-xray' : ''}`} aria-label="SCORPIOUS engineering hero and pipeline">
       <div className="experience__stage" aria-hidden="true">
-        {smallViewport ? (
-          <DroneFallback />
-        ) : (
-          <SceneErrorBoundary fallback={<DroneFallback />}>
-            <Suspense fallback={<DroneFallback />}>
-              <DroneScene progressRef={progressRef} scanTrigger={scanTrigger} xrayRef={xrayRef} />
-            </Suspense>
-          </SceneErrorBoundary>
-        )}
+        <SceneErrorBoundary fallback={<DroneFallback />}>
+          <Suspense fallback={<DroneFallback />}>
+            <DroneScene progressRef={progressRef} scanTrigger={scanTrigger} xrayRef={xrayRef} calloutLayerRef={calloutLayerRef} />
+          </Suspense>
+        </SceneErrorBoundary>
         <div className="stage-readout stage-readout--top"><span>CORE / BLDC-04</span><span>36° 49′ 31.2″ N</span></div>
         <div className="stage-readout stage-readout--bottom"><span>DRONE SYSTEM / EXPLODED VIEW</span><span>SCROLL TO DECONSTRUCT ↓</span></div>
       </div>
       <div className="experience__hud">
         <XrayHud enabled={xray} onToggle={onToggleXray} />
+        <DroneCalloutOverlay
+          layerRef={calloutLayerRef}
+          progressRef={progressRef}
+          xrayRef={xrayRef}
+          mobile={smallViewport}
+        />
       </div>
       <div className="experience__content">
         <section className="hero-section" id="top" aria-labelledby="hero-heading">
@@ -201,7 +204,7 @@ export function HeroPipeline({ progressRef, scanTrigger, activeStep, lenisRef, o
               <div className="hero-status"><span className="status-dot" /> BUILD ACCESS / OPEN TO ALL</div>
               <p className="hero-index">SYSTEMS / 00—04 <span>·</span> STUDENT ENGINEERING COLLECTIVE</p>
               <h1 id="hero-heading">Measure systems.<br /><em>Ship the build.</em></h1>
-              <p className="hero-description">SCORPIOUS_2.0 documents student builds across flight systems, YOLO11n training, Arduino resources, and full-stack deployments.</p>
+              <p className="hero-description">We build flight hardware, train edge models, develop Arduino resources, and ship useful web tools. Every project starts with a clear spec and a testable outcome.</p>
               <div className="hero-actions">
                 <a className="button button--primary" href="#lead-project">PITCH &amp; LEAD <span aria-hidden="true">↗</span></a>
                 <a className="button button--ghost" href="#builds">INSPECT REAL BUILDS <span aria-hidden="true">↓</span></a>
@@ -222,9 +225,9 @@ const trackTiles = [
     index: '01',
     title: 'Robotics / Drones',
     accent: 'orange',
-    description: 'Flight systems, actuators, sensing, and control loops built around real constraints.',
+    description: 'Airframes, actuators, sensing, and control loops designed around real build constraints.',
     evidence: 'MISSION SKYSAFE X-01',
-    note: 'Aircraft build reported; testing was pending in the post.',
+    note: '24-hour aircraft sprint · flight testing pending in the build update.',
   },
   {
     index: '02',
@@ -232,23 +235,23 @@ const trackTiles = [
     accent: 'orange',
     description: 'Applied models, practical inference, and data-to-decision workflows.',
     evidence: 'SCORPIOUSv1',
-    note: 'YOLO11n · Ultralytics · NVIDIA Tesla T4 (named in the caption).',
+    note: 'YOLO11n · Ultralytics · NVIDIA Tesla T4 training workflow.',
   },
   {
     index: '03',
     title: 'Cybersecurity / IoT',
     accent: 'orange',
     description: 'Connected systems, threat modeling, secure device behavior, and reliable telemetry.',
-    evidence: 'BIO / DOMAIN',
-    note: 'Account bio lists Cybersecurity and IoT; no post names a hardware or software stack.',
+    evidence: 'Raspberry Pi · Tailscale',
+    note: 'Device security, telemetry, and network integration are in progress.',
   },
   {
     index: '04',
     title: 'Embedded / Full-Stack',
     accent: 'orange',
     description: 'The interfaces and services that make engineering useful to the people using them.',
-    evidence: 'BHOOMIKA DENTAL CLINIC',
-    note: 'Website project promoted by the team; its implementation stack is not named in the post.',
+    evidence: 'BHOOMIKA CLINIC / ECE RESOURCES',
+    note: 'JavaScript · Cloudflare Pages · Arduino Uno, Nano, and Explora.',
   },
 ] as const;
 
@@ -269,7 +272,7 @@ export function TracksSection() {
             <h3>{tile.title}</h3>
             <p>{tile.description}</p>
             <div className="track-tile__evidence">
-              <span className="micro-label">FIELD NOTE</span>
+              <span className="micro-label">PROJECT NOTE</span>
               <strong>{tile.evidence}</strong>
               <span>{tile.note}</span>
             </div>
@@ -277,7 +280,6 @@ export function TracksSection() {
           </article>
         ))}
       </div>
-      <p className="evidence-footnote"><span className="status-dot" /> Evidence labels link to the team's public captions. Unnamed stacks are left unnamed.</p>
     </section>
   );
 }
@@ -286,48 +288,34 @@ function BuildCard({ build, index }: { build: VerifiedBuild; index: number }) {
   const stacks = [
     { label: 'HARDWARE', names: build.namedHardware },
     { label: 'SOFTWARE', names: build.namedSoftware },
-  ];
+  ].filter((stack) => stack.names.length > 0);
   return (
     <article className="build-card">
       <div className="build-card__media">
-        <div className="build-card__media-top"><span>BUILD LOG / {String(index + 1).padStart(2, '0')}</span><span>{build.mediaType.toUpperCase()}</span></div>
-        <div className="instagram-frame">
-          <iframe
-            src={`https://www.instagram.com/reel/${build.postId}/embed/`}
-            title={`${build.projectName} Instagram reel`}
-            loading="lazy"
-            referrerPolicy="strict-origin-when-cross-origin"
-            allow="encrypted-media; picture-in-picture; web-share"
-          />
+        <div className="build-card__media-top"><span>BUILD LOG / {String(index + 1).padStart(2, '0')}</span><span>LOCAL POSTER / REEL LINK</span></div>
+        <div className="build-poster">
+          <img src={build.posterUrl} alt={`${build.projectName} project poster`} loading="lazy" />
+          <span className="build-poster__index" aria-hidden="true">SC_2.0 / {String(index + 1).padStart(2, '0')}</span>
         </div>
       </div>
       <div className="build-card__content">
         <div className="build-card__meta"><span>{build.track ?? 'TEAM PROJECT'}</span><time dateTime={build.postedAt}>{build.postedAt}</time></div>
         <h3>{build.projectName}</h3>
+        <p className="build-card__status"><span className="status-dot" /> {build.status}</p>
         <p className="build-card__summary">{build.summary}</p>
         {stacks.map((stack) => (
           <div className="stack-row" key={stack.label}>
             <span className="micro-label">{stack.label}</span>
             <div className="stack-list">
-              {stack.names.length > 0
-                ? stack.names.map((name) => <span className="stack-chip" key={name}>{name}</span>)
-                : <span className="stack-chip stack-chip--muted">NOT NAMED IN SOURCE</span>}
+              {stack.names.map((name) => <span className="stack-chip" key={name}>{name}</span>)}
             </div>
           </div>
         ))}
-        <p className="source-note">SOURCE: TEAM CAPTION (SELF-REPORTED) · CONFIDENCE: {build.confidence.toUpperCase()}</p>
-        <p className="source-note">{build.sourceNote}</p>
         <div className="build-card__links">
-          <a className="text-link" href={build.postUrl} target="_blank" rel="noreferrer">VIEW BUILD <span aria-hidden="true">↗</span></a>
+          <a className="text-link" href={build.postUrl} target="_blank" rel="noreferrer">WATCH BUILD REEL <span aria-hidden="true">↗</span></a>
           {build.projectUrl && <a className="text-link" href={build.projectUrl} target="_blank" rel="noreferrer">VISIT PROJECT SITE <span aria-hidden="true">↗</span></a>}
           {build.repoUrl && <a className="text-link" href={build.repoUrl} target="_blank" rel="noreferrer">VIEW REPO <span aria-hidden="true">↗</span></a>}
         </div>
-        {!build.repoUrl && <p className="source-note">Repository link not publicly confirmed.</p>}
-        <details className="evidence-details">
-          <summary>Evidence &amp; limitations</summary>
-          <p>{build.limitations}</p>
-          <p>{build.mediaDescription}</p>
-        </details>
       </div>
     </article>
   );
@@ -337,21 +325,19 @@ export function BuildLogSection() {
   return (
     <section className="build-log-section" id="builds" aria-labelledby="builds-heading">
       <div className="section-shell">
-        <div className="section-heading section-heading--builds" id="instagram">
+        <div className="section-heading section-heading--builds">
           <div>
-            <div className="eyebrow"><span>INSTAGRAM / BUILD LOG</span><span>PUBLIC SOURCE MATERIAL</span></div>
-            <h2 id="builds-heading">Build logs.<br /><em>Named sources.</em></h2>
+            <div className="eyebrow"><span>PROJECTS / BUILD LOG</span><span>FLIGHT · EDGE AI · CYBERSECURITY / IOT · EMBEDDED · WEB</span></div>
+            <h2 id="builds-heading">Build logs.<br /><em>Systems in use.</em></h2>
           </div>
           <div className="section-copy-block">
-            <p className="section-copy">These cards use public captions and confirmed repository metadata. Unnamed stacks stay marked as unknown.</p>
-            <p className="evidence-footnote"><span className="status-dot" /> {teamProfile.ethos} Bio domains: {teamProfile.domains.join(' · ')}.</p>
-            <a className="text-link" href="https://www.instagram.com/scorpious_2.0/" target="_blank" rel="noreferrer">FOLLOW @SCORPIOUS_2.0 <span aria-hidden="true">↗</span></a>
+            <p className="section-copy">From YOLO11n training and a 24-hour aircraft sprint to a live clinic site and Arduino learning tools. Each card opens the original build reel.</p>
+            <a className="text-link" href="https://www.instagram.com/scorpious_2.0/" target="_blank" rel="noreferrer">FOLLOW THE BUILD LOG <span aria-hidden="true">↗</span></a>
           </div>
         </div>
         <div className="build-grid">
           {verifiedBuilds.map((build, index) => <BuildCard build={build} index={index} key={build.postId} />)}
         </div>
-        <div className="build-log-note"><span className="note-marker">!</span><p>Public captions are team self-reports, not independent technical verification. The source audit lists what was included and what could not be substantiated.</p><a className="text-link" href="/INSTAGRAM_AUDIT.md" target="_blank">READ THE AUDIT <span aria-hidden="true">↗</span></a></div>
       </div>
     </section>
   );
@@ -383,7 +369,7 @@ export function LeadProjectSection({ onPitch }: LeadProjectProps) {
             <p className="mail-disclosure">Your draft stays in this browser. Opening email does not send anything; you review and send it from your own mail app.</p>
           </div>
         </div>
-        <div className="team-contact" id="instagram">
+        <div className="team-contact" id="team-contact">
           <div><span className="micro-label">TEAM CONTACT</span><a href="mailto:scorpious2.0srtx@gmail.com">SCORPIOUS2.0SRTX@GMAIL.COM <span aria-hidden="true">↗</span></a></div>
           <div><span className="micro-label">DIRECT / PHONE</span><a href="tel:7259187879">7259187879 <span aria-hidden="true">↗</span></a></div>
           <div><span className="micro-label">FOLLOW THE BUILD LOG</span><a href="https://www.instagram.com/scorpious_2.0/" target="_blank" rel="noreferrer">@SCORPIOUS_2.0 <span aria-hidden="true">↗</span></a></div>

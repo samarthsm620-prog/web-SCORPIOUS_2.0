@@ -4,6 +4,7 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
 import TelemetryHeader from './components/dom/TelemetryHeader';
 import SquadBuilder from './components/dom/SquadBuilder';
+import WatcherFace from './components/dom/WatcherFace';
 import {
   BuildLogSection,
   HeroPipeline,
@@ -94,6 +95,7 @@ export default function App() {
         <LeadProjectSection onPitch={() => setBuilderOpen(true)} />
       </main>
       <SiteFooter />
+      <WatcherFace />
       <SquadBuilder open={builderOpen} onClose={() => setBuilderOpen(false)} />
     </>
   );

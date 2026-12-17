@@ -389,3 +389,12 @@ h1 em, h2 em { color: var(--muted); font-style: normal; }
   border: 1px solid #00f0ff;
   color: #00f0ff;
 }
+
+.watcher-face { position: fixed; z-index: 55; right: 12px; bottom: 44px; width: 48px; height: 48px; color: var(--muted-bright); pointer-events: none; }
+.watcher-face[data-mood='happy'] { color: var(--cyan); }
+.watcher-face[data-mood='sad'] { color: var(--orange); }
+.watcher-face__shell { fill: rgba(9,10,12,.9); stroke: currentColor; stroke-width: 1.5; }
+.watcher-face__socket { fill: #15181d; stroke: var(--line-strong); }
+.watcher-face__pupil { fill: currentColor; }
+.watcher-face__mouth { fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; }
+@media (max-width: 760px) { .watcher-face { right: 8px; bottom: 36px; width: 38px; height: 38px; } }

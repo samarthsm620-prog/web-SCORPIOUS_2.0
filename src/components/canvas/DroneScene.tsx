@@ -1,0 +1,734 @@
+import {
+  Component,
+  Suspense,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ErrorInfo,
+  type MutableRefObject,
+  type ReactNode,
+} from 'react';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import {
+  Bloom,
+  EffectComposer,
+} from '@react-three/postprocessing';
+import {
+  Environment,
+  Html,
+  Lightformer,
+  PerformanceMonitor,
+  useGLTF,
+} from '@react-three/drei';
+import {
+  Box3,
+  Color,
+  Group,
+  Mesh,
+  Shape,
+  Vector3,
+  type ShaderMaterial,
+} from 'three';
+import {
+  SCANLINE_FRAGMENT_SHADER,
+  SCANLINE_VERTEX_SHADER,
+} from '../../shaders/scanline';
+
+export interface DroneSceneProps {
+  /** Scroll-controlled assembly progress, normalized from assembled (0) to exploded (1). */
+  progressRef: MutableRefObject<number>;
+  /** Increment only for a direct step-00 <-> step-04 jump. */
+  scanTrigger: number;
+}
+
+interface ModelManifest {
+  model?: unknown;
+  models?: unknown;
+}
+
+const EXPLODE = (progress: number) => {
+  const clamped = Math.min(1, Math.max(0, progress));
+  return clamped * clamped * (3 - 2 * clamped);
+};
+
+const metal = {
+  metalness: 0.85,
+  roughness: 0.25,
+} as const;
+
+const bladeShape = new Shape();
+bladeShape.moveTo(-0.03, -0.035);
+bladeShape.quadraticCurveTo(0.42, -0.12, 0.99, -0.055);
+bladeShape.quadraticCurveTo(1.12, -0.005, 1.02, 0.065);
+bladeShape.quadraticCurveTo(0.48, 0.11, 0.02, 0.045);
+bladeShape.closePath();
+
+function useReducedMotion(): boolean {
+  const [reduced, setReduced] = useState(() =>
+    typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+  );
+
+  useEffect(() => {
+    const query = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const update = () => setReduced(query.matches);
+    update();
+    query.addEventListener('change', update);
+    return () => query.removeEventListener('change', update);
+  }, []);
+
+  return reduced;
+}
+
+function useIsMobile(): boolean {
+  const [isMobile, setIsMobile] = useState(() =>
+    typeof window !== 'undefined' && window.matchMedia('(max-width: 760px)').matches,
+  );
+
+  useEffect(() => {
+    const query = window.matchMedia('(max-width: 760px)');
+    const update = () => setIsMobile(query.matches);
+    update();
+    query.addEventListener('change', update);
+    return () => query.removeEventListener('change', update);
+  }, []);
+
+  return isMobile;
+}
+
+function safeModelPath(value: unknown): string | null {
+  if (typeof value !== 'string') return null;
+  if (!value.startsWith('/models/') || value.includes('..') || !value.toLowerCase().endsWith('.glb')) {
+    return null;
+  }
+  return value;
+}
+
+function useOptionalModelPath(): string | null {
+  const [path, setPath] = useState<string | null>(null);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void fetch('/models/manifest.json', {
+      signal: controller.signal,
+      headers: { Accept: 'application/json' },
+    })
+      .then((response) => {
+        if (!response.ok) return null;
+        return response.json() as Promise<ModelManifest>;
+      })
+      .then((manifest) => {
+        if (!manifest || controller.signal.aborted) return;
+        setPath(safeModelPath(manifest.model));
+      })
+      .catch(() => {
+        // The manifest is an optional future enhancement; stay fully procedural on any failure.
+        if (!controller.signal.aborted) setPath(null);
+      });
+
+    return () => controller.abort();
+  }, []);
+
+  return path;
+}
+
+interface TechnicalLabelProps {
+  progressRef: MutableRefObject<number>;
+  title: string;
+  detail: string;
+  position: [number, number, number];
+  align?: 'left' | 'right';
+}
+
+function TechnicalLabel({ progressRef, title, detail, position, align = 'left' }: TechnicalLabelProps) {
+  const labelRef = useRef<HTMLDivElement>(null);
+
+  useFrame(() => {
+    const node = labelRef.current;
+    if (!node) return;
+    const shown = progressRef.current >= 0.5;
+    node.style.opacity = shown ? '1' : '0';
+    node.style.visibility = shown ? 'visible' : 'hidden';
+  });
+
+  return (
+    <Html position={position} center distanceFactor={7} zIndexRange={[20, 0]}>
+      <div
+        ref={labelRef}
+        role="note"
+        aria-label={`${title}: ${detail}`}
+        style={{
+          minWidth: 116,
+          padding: '7px 9px',
+          border: '1px solid rgba(125, 232, 240, .42)',
+          borderLeft: align === 'left' ? '2px solid #00f0ff' : undefined,
+          borderRight: align === 'right' ? '2px solid #00f0ff' : undefined,
+          background: 'rgba(7, 12, 15, .86)',
+          color: '#f4f4f6',
+          fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
+          fontSize: 9,
+          lineHeight: 1.45,
+          letterSpacing: '.07em',
+          textAlign: align,
+          opacity: 0,
+          visibility: 'hidden',
+          pointerEvents: 'none',
+          whiteSpace: 'nowrap',
+          transition: 'opacity 180ms ease',
+        }}
+      >
+        <span style={{ display: 'block', color: '#00f0ff', fontSize: 8 }}>{title}</span>
+        <span style={{ color: 'rgba(244,244,246,.72)' }}>{detail}</span>
+      </div>
+    </Html>
+  );
+}
+
+function ArmStructure() {
+  return (
+    <group>
+      {/* Carbon-fiber spar with hard-edged composite cladding and a center seam. */}
+      <mesh position={[1.13, 0, 0]} castShadow receiveShadow>
+        <boxGeometry args={[1.92, 0.17, 0.29]} />
+        <meshStandardMaterial color="#20282d" metalness={0.72} roughness={0.31} />
+      </mesh>
+      <mesh position={[1.15, 0.088, 0]}>
+        <boxGeometry args={[1.78, 0.012, 0.19]} />
+        <meshStandardMaterial color="#66727a" metalness={0.82} roughness={0.28} />
+      </mesh>
+      <mesh position={[1.13, -0.091, 0]}>
+        <boxGeometry args={[1.72, 0.018, 0.22]} />
+        <meshStandardMaterial color="#111619" metalness={0.46} roughness={0.38} />
+      </mesh>
+      {[0.43, 0.77, 1.12, 1.48, 1.83].map((x) => (
+        <mesh key={x} position={[x, 0.099, 0]}>
+          <boxGeometry args={[0.018, 0.009, 0.22]} />
+          <meshStandardMaterial color="#a6b2b8" metalness={0.9} roughness={0.22} />
+        </mesh>
+      ))}
+      {[-0.09, 0.09].map((z) => (
+        <mesh key={z} position={[1.13, 0.105, z]} castShadow>
+          <cylinderGeometry args={[0.034, 0.034, 0.025, 12]} />
+          <meshStandardMaterial color="#bac2c7" {...metal} />
+        </mesh>
+      ))}
+      <mesh position={[1.12, 0.115, 0]}>
+        <boxGeometry args={[0.65, 0.012, 0.025]} />
+        <meshStandardMaterial color="#ff4d00" emissive="#8a2100" emissiveIntensity={0.35} />
+      </mesh>
+    </group>
+  );
+}
+
+function MotorAssembly({
+  angle,
+  progressRef,
+  reducedMotion,
+  labelAlign,
+}: {
+  angle: number;
+  progressRef: MutableRefObject<number>;
+  reducedMotion: boolean;
+  labelAlign: 'left' | 'right';
+}) {
+  const root = useRef<Group>(null);
+  const coilStack = useRef<Group>(null);
+  const motorShell = useRef<Group>(null);
+  const rotor = useRef<Group>(null);
+  const hub = useRef<Group>(null);
+
+  useFrame((_, delta) => {
+    const e = EXPLODE(progressRef.current);
+    if (root.current) root.current.position.x = e * 0.14;
+    if (coilStack.current) coilStack.current.position.y = 0.13 + e * 0.17;
+    if (motorShell.current) motorShell.current.position.y = 0.12 + e * 0.24;
+    if (rotor.current) {
+      rotor.current.position.y = 0.3 + e * 0.43;
+      if (!reducedMotion) rotor.current.rotation.y += delta * 0.35;
+    }
+    if (hub.current) hub.current.position.y = 0.32 + e * 0.49;
+  });
+
+  return (
+    <group rotation={[0, angle, 0]}>
+      <group ref={root}>
+        <ArmStructure />
+        <TechnicalLabel
+          progressRef={progressRef}
+          title="01 / CARBON ARM"
+          detail="CFRP · torsion spar"
+          position={[1.16, 0.27, 0.08]}
+          align={labelAlign}
+        />
+        <group ref={coilStack} position={[2.2, 0.13, 0]}>
+          {[0, 1, 2].map((ring) => (
+            <mesh key={ring} rotation={[Math.PI / 2, 0, 0]} castShadow>
+              <torusGeometry args={[0.285 - ring * 0.018, 0.035, 10, 32]} />
+              <meshStandardMaterial color={ring === 1 ? '#d78143' : '#b46030'} {...metal} />
+            </mesh>
+          ))}
+          <mesh rotation={[Math.PI / 2, 0, 0]}>
+            <torusGeometry args={[0.205, 0.045, 10, 32]} />
+            <meshStandardMaterial color="#f1a35f" metalness={0.86} roughness={0.22} />
+          </mesh>
+        </group>
+        <group ref={motorShell} position={[2.2, 0.12, 0]}>
+          <mesh castShadow receiveShadow>
+            <cylinderGeometry args={[0.31, 0.34, 0.2, 32]} />
+            <meshStandardMaterial color="#879198" {...metal} />
+          </mesh>
+          <mesh position={[0, 0.11, 0]}>
+            <cylinderGeometry args={[0.25, 0.29, 0.045, 32]} />
+            <meshStandardMaterial color="#303a40" metalness={0.92} roughness={0.2} />
+          </mesh>
+          <mesh position={[0, -0.115, 0]}>
+            <cylinderGeometry args={[0.27, 0.27, 0.035, 32]} />
+            <meshStandardMaterial color="#d2d8da" {...metal} />
+          </mesh>
+          {Array.from({ length: 12 }, (_, index) => {
+            const a = (index / 12) * Math.PI * 2;
+            return (
+              <mesh key={index} position={[Math.cos(a) * 0.26, 0.02, Math.sin(a) * 0.26]}>
+                <boxGeometry args={[0.035, 0.15, 0.035]} />
+                <meshStandardMaterial color="#525d63" metalness={0.82} roughness={0.27} />
+              </mesh>
+            );
+          })}
+        </group>
+        <group ref={rotor} position={[2.2, 0.3, 0]}>
+          <mesh rotation={[Math.PI / 2, 0, 0]} castShadow>
+            <torusGeometry args={[0.31, 0.022, 8, 32]} />
+            <meshStandardMaterial color="#f0f2f2" {...metal} />
+          </mesh>
+          {[0, 1].map((blade) => (
+            <mesh
+              key={blade}
+              position={[0, 0.11, 0]}
+              rotation={[-Math.PI / 2, 0, blade * Math.PI]}
+              castShadow
+            >
+              <shapeGeometry args={[bladeShape]} />
+              <meshStandardMaterial color="#182126" metalness={0.78} roughness={0.3} side={2} />
+            </mesh>
+          ))}
+          <TechnicalLabel
+            progressRef={progressRef}
+            title="02 / ROTOR"
+            detail="BLDC · rotor stack"
+            position={[0.1, 0.54, 0.28]}
+            align={labelAlign}
+          />
+        </group>
+        <group ref={hub} position={[2.2, 0.32, 0]}>
+          <mesh castShadow>
+            <cylinderGeometry args={[0.105, 0.14, 0.16, 24]} />
+            <meshStandardMaterial color="#aeb8bc" {...metal} />
+          </mesh>
+          <mesh position={[0, 0.09, 0]}>
+            <cylinderGeometry args={[0.067, 0.067, 0.035, 20]} />
+            <meshStandardMaterial color="#00e9f6" emissive="#00cbd8" emissiveIntensity={0.3} />
+          </mesh>
+        </group>
+        <TechnicalLabel
+          progressRef={progressRef}
+          title="03 / STATOR WINDING"
+          detail="Cu · laminated core"
+          position={[2.38, 0.49, 0.26]}
+          align={labelAlign}
+        />
+      </group>
+    </group>
+  );
+}
+
+function ProceduralCore() {
+  return (
+    <group>
+      <mesh position={[0, -0.2, 0]} castShadow receiveShadow>
+        <cylinderGeometry args={[0.78, 0.88, 0.36, 48]} />
+        <meshStandardMaterial color="#303b42" {...metal} />
+      </mesh>
+      <mesh position={[0, -0.4, 0]} castShadow>
+        <cylinderGeometry args={[0.91, 0.91, 0.075, 48]} />
+        <meshStandardMaterial color="#9da7ac" {...metal} />
+      </mesh>
+      <mesh position={[0, 0.02, 0]} castShadow>
+        <cylinderGeometry args={[0.57, 0.67, 0.16, 40]} />
+        <meshStandardMaterial color="#12191d" metalness={0.9} roughness={0.23} />
+      </mesh>
+      <mesh position={[0, 0.13, 0]}>
+        <torusGeometry args={[0.63, 0.045, 12, 48]} />
+        <meshStandardMaterial color="#b9703b" metalness={0.9} roughness={0.22} />
+      </mesh>
+      <mesh position={[0, 0.2, 0]} castShadow>
+        <cylinderGeometry args={[0.46, 0.5, 0.12, 40]} />
+        <meshStandardMaterial color="#727d83" {...metal} />
+      </mesh>
+      <mesh position={[0, 0.27, 0]}>
+        <torusGeometry args={[0.42, 0.025, 10, 48]} />
+        <meshStandardMaterial color="#d1d8da" {...metal} />
+      </mesh>
+      {Array.from({ length: 16 }, (_, index) => {
+        const angle = (index / 16) * Math.PI * 2;
+        return (
+          <mesh key={index} position={[Math.cos(angle) * 0.78, -0.16, Math.sin(angle) * 0.78]}>
+            <boxGeometry args={[0.11, 0.18, 0.13]} />
+            <meshStandardMaterial color="#58636a" metalness={0.84} roughness={0.27} />
+          </mesh>
+        );
+      })}
+      {Array.from({ length: 8 }, (_, index) => {
+        const angle = (index / 8) * Math.PI * 2;
+        return (
+          <mesh key={index} position={[Math.cos(angle) * 0.74, -0.43, Math.sin(angle) * 0.74]}>
+            <cylinderGeometry args={[0.045, 0.045, 0.045, 12]} />
+            <meshStandardMaterial color="#d7dfe1" {...metal} />
+          </mesh>
+        );
+      })}
+    </group>
+  );
+}
+
+function ExternalCore({ path }: { path: string }) {
+  const { scene } = useGLTF(path, true, true);
+  const normalized = useMemo(() => {
+    const clone = scene.clone(true);
+    clone.updateMatrixWorld(true);
+    const bounds = new Box3().setFromObject(clone);
+    const center = bounds.getCenter(new Vector3());
+    const size = bounds.getSize(new Vector3());
+    const maxDimension = Math.max(size.x, size.y, size.z) || 1;
+    return {
+      clone,
+      scale: 1.75 / maxDimension,
+      offset: [-center.x, -center.y, -center.z] as [number, number, number],
+    };
+  }, [scene]);
+
+  useEffect(() => () => {
+    normalized.clone.traverse((object) => {
+      const mesh = object as Mesh & { material?: ShaderMaterial | ShaderMaterial[] };
+      mesh.geometry?.dispose();
+      const materials = Array.isArray(mesh.material) ? mesh.material : mesh.material ? [mesh.material] : [];
+      materials.forEach((material) => material.dispose());
+    });
+  }, [normalized.clone]);
+
+  return (
+    <group scale={normalized.scale}>
+      <primitive object={normalized.clone} position={normalized.offset} />
+    </group>
+  );
+}
+
+class OptionalModelBoundary extends Component<
+  { children: ReactNode; fallback: ReactNode },
+  { failed: boolean }
+> {
+  state = { failed: false };
+
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+
+  componentDidCatch(_error: Error, _info: ErrorInfo) {
+    // An unavailable or malformed future GLB must not take down the procedural scene.
+  }
+
+  render() {
+    return this.state.failed ? this.props.fallback : this.props.children;
+  }
+}
+
+function CentralBody({ modelPath }: { modelPath: string | null }) {
+  if (!modelPath) return <ProceduralCore />;
+  return (
+    <OptionalModelBoundary fallback={<ProceduralCore />}>
+      <Suspense fallback={<ProceduralCore />}>
+        <ExternalCore path={modelPath} />
+      </Suspense>
+    </OptionalModelBoundary>
+  );
+}
+
+function CentralSubsystems({
+  progressRef,
+  modelPath,
+}: {
+  progressRef: MutableRefObject<number>;
+  modelPath: string | null;
+}) {
+  const body = useRef<Group>(null);
+  const stator = useRef<Group>(null);
+  const lidar = useRef<Group>(null);
+
+  useFrame(() => {
+    const e = EXPLODE(progressRef.current);
+    if (body.current) body.current.position.y = -0.11 * e;
+    if (stator.current) stator.current.position.y = 0.16 + e * 0.28;
+    if (lidar.current) lidar.current.position.y = 0.53 + e * 0.66;
+  });
+
+  return (
+    <>
+      <group ref={body}>
+        <CentralBody modelPath={modelPath} />
+      </group>
+      <group ref={stator}>
+        {[0, 1, 2].map((index) => (
+          <mesh key={index} rotation={[Math.PI / 2, 0, 0]} castShadow>
+            <torusGeometry args={[0.59 - index * 0.064, 0.037, 10, 48]} />
+            <meshStandardMaterial color={index === 1 ? '#e09154' : '#aa5c2c'} metalness={0.9} roughness={0.22} />
+          </mesh>
+        ))}
+        <TechnicalLabel
+          progressRef={progressRef}
+          title="04 / ACTUATOR CORE"
+          detail="BLDC · precision stack"
+          position={[0.16, 0.28, 0.35]}
+        />
+      </group>
+      <group ref={lidar}>
+        <mesh rotation={[Math.PI / 2, 0, 0]}>
+          <torusGeometry args={[0.91, 0.027, 12, 96]} />
+          <meshBasicMaterial color="#00f0ff" transparent opacity={0.9} />
+        </mesh>
+        <mesh rotation={[Math.PI / 2, 0, 0]}>
+          <torusGeometry args={[0.98, 0.008, 8, 96]} />
+          <meshBasicMaterial color="#83fbff" transparent opacity={0.44} />
+        </mesh>
+        <mesh>
+          <cylinderGeometry args={[0.91, 0.91, 0.026, 96, 1, true]} />
+          <meshBasicMaterial
+            color="#00eaf8"
+            transparent
+            opacity={0.13}
+            side={2}
+            depthWrite={false}
+          />
+        </mesh>
+        {Array.from({ length: 24 }, (_, index) => {
+          const angle = (index / 24) * Math.PI * 2;
+          return (
+            <mesh key={index} position={[Math.cos(angle) * 0.91, 0, Math.sin(angle) * 0.91]}>
+              <sphereGeometry args={[index % 3 === 0 ? 0.035 : 0.018, 8, 8]} />
+              <meshBasicMaterial color="#83fbff" transparent opacity={index % 3 === 0 ? 0.9 : 0.55} />
+            </mesh>
+          );
+        })}
+        <TechnicalLabel
+          progressRef={progressRef}
+          title="05 / LIDAR"
+          detail="360° optical sweep"
+          position={[0.03, 0.08, 1.08]}
+          align="right"
+        />
+      </group>
+    </>
+  );
+}
+
+function ScanlineSweep({ scanTrigger, reducedMotion }: { scanTrigger: number; reducedMotion: boolean }) {
+  const mesh = useRef<Mesh>(null);
+  const material = useRef<ShaderMaterial>(null);
+  const lastTrigger = useRef(scanTrigger);
+  const startedAt = useRef(0);
+  const active = useRef(false);
+  const uniforms = useMemo(
+    () => ({
+      uProgress: { value: 0 },
+      uOpacity: { value: 0 },
+      uColor: { value: new Color('#00f0ff') },
+    }),
+    [],
+  );
+
+  useEffect(() => {
+    if (lastTrigger.current === scanTrigger) return;
+    lastTrigger.current = scanTrigger;
+    if (reducedMotion) {
+      active.current = false;
+      if (mesh.current) mesh.current.visible = false;
+      return;
+    }
+    startedAt.current = performance.now();
+    active.current = true;
+    if (mesh.current) mesh.current.visible = true;
+  }, [scanTrigger, reducedMotion]);
+
+  useFrame(() => {
+    if (!active.current || !material.current || !mesh.current) return;
+    const amount = Math.min(1, (performance.now() - startedAt.current) / 800);
+    const fade = Math.sin(Math.PI * amount);
+    material.current.uniforms.uProgress.value = amount;
+    material.current.uniforms.uOpacity.value = fade * 0.18;
+    if (amount >= 1) {
+      active.current = false;
+      mesh.current.visible = false;
+      material.current.uniforms.uOpacity.value = 0;
+    }
+  });
+
+  return (
+    <mesh ref={mesh} visible={false} position={[0, 0.02, 0]}>
+      <planeGeometry args={[4.9, 3.5]} />
+      <shaderMaterial
+        ref={material}
+        uniforms={uniforms}
+        vertexShader={SCANLINE_VERTEX_SHADER}
+        fragmentShader={SCANLINE_FRAGMENT_SHADER}
+        transparent
+        depthWrite={false}
+        toneMapped={false}
+      />
+    </mesh>
+  );
+}
+
+function StudioLighting() {
+  return (
+    <>
+      <ambientLight intensity={0.42} />
+      <directionalLight position={[5, 7, 4]} intensity={2.5} color="#e5f5ff" castShadow />
+      <pointLight position={[-4, 1, -3]} intensity={18} distance={10} color="#00c8d8" />
+      <pointLight position={[3, -1, -4]} intensity={12} distance={9} color="#ff4d00" />
+      <Environment resolution={256}>
+        <Lightformer form="rect" intensity={5} color="#ffffff" position={[0, 5, 2]} scale={[8, 1.3, 1]} />
+        <Lightformer form="rect" intensity={3.5} color="#d9f7ff" position={[-5, 1, 0]} rotation={[0, Math.PI / 3, 0]} scale={[1.2, 6, 1]} />
+        <Lightformer form="rect" intensity={4} color="#ffffff" position={[5, 2, -2]} rotation={[0, -Math.PI / 4, 0]} scale={[1, 5, 1]} />
+        <Lightformer form="rect" intensity={2.5} color="#78f6ff" position={[0, -3, -4]} rotation={[Math.PI / 2, 0, 0]} scale={[6, 1, 1]} />
+      </Environment>
+    </>
+  );
+}
+
+function DroneAssembly({
+  progressRef,
+  scanTrigger,
+  reducedMotion,
+  modelPath,
+  bloomEnabled,
+}: {
+  progressRef: MutableRefObject<number>;
+  scanTrigger: number;
+  reducedMotion: boolean;
+  modelPath: string | null;
+  bloomEnabled: boolean;
+}) {
+  const rig = useRef<Group>(null);
+  const { pointer } = useThree();
+
+  useFrame((_, delta) => {
+    if (!rig.current) return;
+    const damping = 1 - Math.exp(-delta * 4.5);
+    const targetYaw = reducedMotion ? 0 : pointer.x * 0.12;
+    const targetPitch = reducedMotion ? 0 : -pointer.y * 0.075;
+    rig.current.rotation.y += (targetYaw - rig.current.rotation.y) * damping;
+    rig.current.rotation.x += (targetPitch - rig.current.rotation.x) * damping;
+  });
+
+  return (
+    <>
+      <StudioLighting />
+      <group ref={rig}>
+        <CentralSubsystems progressRef={progressRef} modelPath={modelPath} />
+        <MotorAssembly angle={0} progressRef={progressRef} reducedMotion={reducedMotion} labelAlign="left" />
+        <MotorAssembly angle={Math.PI} progressRef={progressRef} reducedMotion={reducedMotion} labelAlign="right" />
+        <MotorAssembly angle={-Math.PI / 2} progressRef={progressRef} reducedMotion={reducedMotion} labelAlign="left" />
+        <MotorAssembly angle={Math.PI / 2} progressRef={progressRef} reducedMotion={reducedMotion} labelAlign="right" />
+        <mesh position={[0, -0.88, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+          <circleGeometry args={[2.85, 64]} />
+          <meshBasicMaterial color="#10171a" transparent opacity={0.62} />
+        </mesh>
+        <mesh position={[0, -0.865, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+          <ringGeometry args={[2.5, 2.515, 96]} />
+          <meshBasicMaterial color="#62747b" transparent opacity={0.34} />
+        </mesh>
+        <ScanlineSweep scanTrigger={scanTrigger} reducedMotion={reducedMotion} />
+      </group>
+      {bloomEnabled && (
+        <EffectComposer multisampling={0}>
+          <Bloom intensity={0.22} luminanceThreshold={1.2} luminanceSmoothing={0.18} mipmapBlur />
+        </EffectComposer>
+      )}
+    </>
+  );
+}
+
+export function DroneScene({ progressRef, scanTrigger }: DroneSceneProps) {
+  const isMobile = useIsMobile();
+  const reducedMotion = useReducedMotion();
+  const modelPath = useOptionalModelPath();
+  const [qualityDegraded, setQualityDegraded] = useState(false);
+  const [staticAfterDecline, setStaticAfterDecline] = useState(false);
+
+  useEffect(() => {
+    if (!qualityDegraded) return;
+    const timeout = window.setTimeout(() => setStaticAfterDecline(true), 700);
+    return () => window.clearTimeout(timeout);
+  }, [qualityDegraded]);
+
+  const showStatic = isMobile || staticAfterDecline;
+
+  return (
+    <div
+      className="drone-canvas-frame"
+      role="img"
+      aria-label="SCORPIOUS_2.0 autonomous quad drone and BLDC actuator assembly, with interactive exploded view on larger screens"
+      style={{ position: 'relative', width: '100%', height: '100%', overflow: 'hidden' }}
+    >
+      <img
+        className="drone-static-fallback"
+        src="/drone-static.svg"
+        alt=""
+        aria-hidden={!showStatic}
+        style={{
+          position: 'absolute',
+          inset: 0,
+          display: 'block',
+          width: '100%',
+          height: '100%',
+          objectFit: 'contain',
+          opacity: showStatic ? 1 : 0,
+          transition: 'opacity 650ms ease',
+          pointerEvents: 'none',
+        }}
+      />
+      {!isMobile && !staticAfterDecline && (
+        <Canvas
+          dpr={qualityDegraded ? 1 : [1, 2]}
+          camera={{ position: [4.6, 4.2, 6.4], fov: 42, near: 0.1, far: 60 }}
+          gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}
+          shadows
+          style={{
+            position: 'absolute',
+            inset: 0,
+            width: '100%',
+            height: '100%',
+            opacity: showStatic ? 0 : 1,
+            transition: 'opacity 650ms ease',
+          }}
+        >
+          <color attach="background" args={['#090a0c']} />
+          <PerformanceMonitor
+            bounds={() => [45, 120]}
+            onDecline={() => setQualityDegraded(true)}
+          >
+            <Suspense fallback={null}>
+              <DroneAssembly
+                progressRef={progressRef}
+                scanTrigger={scanTrigger}
+                reducedMotion={reducedMotion}
+                modelPath={modelPath}
+                bloomEnabled={!qualityDegraded}
+              />
+            </Suspense>
+          </PerformanceMonitor>
+        </Canvas>
+      )}
+    </div>
+  );
+}
+
+export default DroneScene;

@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 620" role="img" aria-labelledby="title desc">
+  <title id="title">Autonomous drone assembly, static technical rendering</title>
+  <desc id="desc">A high-contrast technical vector illustration of a modular quad drone with four carbon-fiber arms, rotor discs, an actuator core and a cyan LiDAR ring.</desc>
+  <defs>
+    <linearGradient id="metal" x1="0" x2="1" y1="0" y2="1">
+      <stop offset="0" stop-color="#f4f4f6" stop-opacity=".88"/>
+      <stop offset=".45" stop-color="#79818a" stop-opacity=".78"/>
+      <stop offset="1" stop-color="#20252a" stop-opacity=".94"/>
+    </linearGradient>
+    <radialGradient id="lidar">
+      <stop offset=".7" stop-color="#00f0ff" stop-opacity=".08"/>
+      <stop offset="1" stop-color="#00f0ff" stop-opacity=".95"/>
+    </radialGradient>
+    <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <path d="M24 0H0V24" fill="none" stroke="#ffffff" stroke-opacity=".05" stroke-width="1"/>
+    </pattern>
+    <filter id="glow" x="-100%" y="-100%" width="300%" height="300%">
+      <feGaussianBlur stdDeviation="8" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <rect width="960" height="620" fill="#090a0c"/>
+  <rect width="960" height="620" fill="url(#grid)"/>
+  <g fill="none" stroke="#ffffff" stroke-opacity=".23" stroke-width="1">
+    <path d="M56 64h82M56 64v52M904 64h-82M904 64v52M56 556h82M56 556v-52M904 556h-82M904 556v-52"/>
+    <path d="M480 52v60M480 508v60M70 310h100M790 310h100" stroke-dasharray="4 8"/>
+  </g>
+  <g transform="translate(480 310)" stroke-linecap="round" stroke-linejoin="round">
+    <g fill="none" stroke="#58616a" stroke-width="32">
+      <path d="M-34-28L-221-183M34-28L221-183M-34 28L-221 183M34 28L221 183"/>
+    </g>
+    <g fill="none" stroke="#b8c0c8" stroke-opacity=".45" stroke-width="2">
+      <path d="M-34-28L-221-183M34-28L221-183M-34 28L-221 183M34 28L221 183" stroke-dasharray="10 6"/>
+    </g>
+    <g fill="#090a0c" stroke="#f4f4f6" stroke-width="3">
+      <circle cx="-224" cy="-188" r="53"/><circle cx="224" cy="-188" r="53"/>
+      <circle cx="-224" cy="188" r="53"/><circle cx="224" cy="188" r="53"/>
+    </g>
+    <g fill="none" stroke="#8a8f98" stroke-width="2">
+      <ellipse cx="-224" cy="-188" rx="67" ry="13"/><ellipse cx="224" cy="-188" rx="67" ry="13"/>
+      <ellipse cx="-224" cy="188" rx="67" ry="13"/><ellipse cx="224" cy="188" rx="67" ry="13"/>
+    </g>
+    <g fill="url(#metal)" stroke="#f4f4f6" stroke-opacity=".66" stroke-width="2">
+      <path d="M-89-55L-58-83H58L89-55V55L58 83H-58L-89 55Z"/>
+      <path d="M-38-120L-24-143H24L38-120V-90H-38Z"/>
+    </g>
+    <g fill="none" stroke="#ff4d00" stroke-width="5">
+      <circle r="77" stroke-dasharray="12 8"/><circle r="98" stroke-opacity=".45" stroke-dasharray="2 12"/>
+    </g>
+    <g fill="none" stroke="#00f0ff" filter="url(#glow)">
+      <circle r="126" stroke-width="8" stroke-opacity=".9"/>
+      <circle r="142" stroke-width="1" stroke-opacity=".55" stroke-dasharray="2 10"/>
+    </g>
+    <g fill="#f4f4f6">
+      <circle cx="-224" cy="-188" r="3"/><circle cx="224" cy="-188" r="3"/>
+      <circle cx="-224" cy="188" r="3"/><circle cx="224" cy="188" r="3"/>
+    </g>
+    <g fill="none" stroke="#00f0ff" stroke-width="2" stroke-opacity=".8">
+      <path d="M128-116h114v-44h74"/><path d="M-124 112h-138v70h-75"/>
+    </g>
+  </g>
+  <g fill="#8a8f98" font-family="monospace" font-size="12" letter-spacing="2">
+    <text x="706" y="153">LIDAR / 360°</text>
+    <text x="76" y="507">ACTUATOR CORE</text>
+    <text x="60" y="590">SCORPIOUS_2.0 · STATIC HIGH-CONTRAST RENDER</text>
+    <text x="815" y="590" text-anchor="end">01 / 04</text>
+  </g>
+  <g stroke="#ff4d00" stroke-width="2">
+    <path d="M76 532h28"/><path d="M848 82h26"/>
+  </g>
+</svg>

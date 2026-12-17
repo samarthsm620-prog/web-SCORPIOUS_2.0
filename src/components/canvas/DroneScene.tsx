@@ -9,7 +9,7 @@ import {
   type MutableRefObject,
   type ReactNode,
 } from 'react';
-import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import { Canvas, useFrame } from '@react-three/fiber';
 import {
   Bloom,
   EffectComposer,
@@ -27,6 +27,7 @@ import {
   Group,
   Mesh,
   type Material,
+  type MeshStandardMaterial,
   Shape,
   Vector3,
   type ShaderMaterial,
@@ -97,6 +98,37 @@ function useIsMobile(): boolean {
   }, []);
 
   return isMobile;
+}
+
+/** Cursor position in -1..1. Read from the window because the canvas ignores pointer events. */
+function useWindowPointer() {
+  const pointer = useRef({ x: 0, y: 0 });
+  useEffect(() => {
+    const move = (event: PointerEvent) => {
+      pointer.current.x = (event.clientX / window.innerWidth) * 2 - 1;
+      pointer.current.y = 1 - (event.clientY / window.innerHeight) * 2;
+    };
+    window.addEventListener('pointermove', move, { passive: true });
+    return () => window.removeEventListener('pointermove', move);
+  }, []);
+  return pointer;
+}
+
+/** Gives up on 3D only if it stays unwatchably slow after quality has been lowered. */
+function LowFpsWatchdog({ onTooSlow }: { onTooSlow: () => void }) {
+  const sample = useRef({ time: 0, frames: 0, slow: 0 });
+  useFrame((_, delta) => {
+    if (delta > 1) return; // The tab was hidden.
+    const current = sample.current;
+    current.time += delta;
+    current.frames += 1;
+    if (current.time < 3) return;
+    current.slow = current.frames / current.time < 18 ? current.slow + 1 : 0;
+    current.time = 0;
+    current.frames = 0;
+    if (current.slow >= 3) onTooSlow();
+  });
+  return null;
 }
 
 // Probed once: three.js needs WebGL2, and creating a renderer without it throws.
@@ -330,6 +362,9 @@ function MotorAssembly({
   const motorShell = useRef<Group>(null);
   const rotor = useRef<Group>(null);
   const hub = useRef<Group>(null);
+  const spin = useRef<Group>(null);
+  // Opposite pairs turn the same way, neighbours counter-rotate, like a real quad.
+  const direction = Math.abs(Math.sin(angle)) > 0.5 ? -1 : 1;
   useXrayFade(motorShell, xrayAmount, progressRef);
 
   useFrame((_, delta) => {
@@ -339,8 +374,9 @@ function MotorAssembly({
     if (motorShell.current) motorShell.current.position.y = 0.12 + e * 0.24;
     if (rotor.current) {
       rotor.current.position.y = 0.3 + e * 0.43;
-      if (!reducedMotion) rotor.current.rotation.y += delta * 0.35;
     }
+    // Slower in X-Ray so the parts stay readable.
+    if (spin.current && !reducedMotion) spin.current.rotation.y += delta * direction * (11 - xrayAmount.current * 9.5);
     if (hub.current) hub.current.position.y = 0.32 + e * 0.49;
   });
 
@@ -391,6 +427,7 @@ function MotorAssembly({
           })}
         </group>
         <group ref={rotor} position={[2.2, 0.3, 0]}>
+          <group ref={spin}>
           <mesh rotation={[Math.PI / 2, 0, 0]} castShadow>
             <torusGeometry args={[0.31, 0.022, 8, 32]} />
             <meshStandardMaterial color="#f0f2f2" {...metal} />
@@ -406,6 +443,11 @@ function MotorAssembly({
               <meshStandardMaterial color="#182126" metalness={0.78} roughness={0.3} side={2} />
             </mesh>
           ))}
+          </group>
+          <mesh position={[0, 0.11, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+            <ringGeometry args={[0.2, 1.08, 48]} />
+            <meshBasicMaterial color="#00f0ff" transparent opacity={0.028} side={2} depthWrite={false} />
+          </mesh>
           <TechnicalLabel
             progressRef={labelProgressRef}
             title="02 / ROTOR"
@@ -561,10 +603,12 @@ function CentralSubsystems({
   const body = useRef<Group>(null);
   const stator = useRef<Group>(null);
   const lidar = useRef<Group>(null);
+  const sweep = useRef<Group>(null);
   useXrayFade(body, xrayAmount, progressRef);
 
-  useFrame(() => {
+  useFrame((_, delta) => {
     const e = EXPLODE(progressRef.current);
+    if (sweep.current) sweep.current.rotation.y += delta * 0.9;
     if (body.current) body.current.position.y = -0.11 * e;
     if (stator.current) stator.current.position.y = 0.16 + e * 0.28;
     if (lidar.current) lidar.current.position.y = 0.53 + e * 0.66;
@@ -590,6 +634,7 @@ function CentralSubsystems({
         />
       </group>
       <group ref={lidar}>
+        <group ref={sweep}>
         <mesh rotation={[Math.PI / 2, 0, 0]}>
           <torusGeometry args={[0.91, 0.027, 12, 96]} />
           <meshBasicMaterial color="#00f0ff" transparent opacity={0.9} />
@@ -617,6 +662,7 @@ function CentralSubsystems({
             </mesh>
           );
         })}
+        </group>
         <TechnicalLabel
           progressRef={labelProgressRef}
           title="05 / LIDAR"
@@ -628,6 +674,9 @@ function CentralSubsystems({
     </>
   );
 }
+
+const SWEEP_MS = 1100;
+const SWEEP_HEIGHT = 3.5;
 
 function ScanlineSweep({ scanTrigger, reducedMotion }: { scanTrigger: number; reducedMotion: boolean }) {
   const mesh = useRef<Mesh>(null);
@@ -657,12 +706,27 @@ function ScanlineSweep({ scanTrigger, reducedMotion }: { scanTrigger: number; re
     if (mesh.current) mesh.current.visible = true;
   }, [scanTrigger, reducedMotion]);
 
+  const point = useMemo(() => new Vector3(), []);
+
   useFrame(() => {
     if (!active.current || !material.current || !mesh.current) return;
-    const amount = Math.min(1, (performance.now() - startedAt.current) / 800);
+    const amount = Math.min(1, (performance.now() - startedAt.current) / SWEEP_MS);
     const fade = Math.sin(Math.PI * amount);
     material.current.uniforms.uProgress.value = amount;
-    material.current.uniforms.uOpacity.value = fade * 0.18;
+    material.current.uniforms.uOpacity.value = fade * 0.32;
+
+    // Parts above the scan line render as wireframe and turn solid as it passes.
+    const rig = mesh.current.parent;
+    if (rig) {
+      const line = mesh.current.position.y + (amount - 0.5) * SWEEP_HEIGHT;
+      rig.traverse((object) => {
+        const part = object as Mesh;
+        if (!part.isMesh) return;
+        const surface = part.material as MeshStandardMaterial;
+        if (!surface.isMeshStandardMaterial) return;
+        surface.wireframe = amount < 1 && rig.worldToLocal(part.getWorldPosition(point)).y > line;
+      });
+    }
     if (amount >= 1) {
       active.current = false;
       mesh.current.visible = false;
@@ -672,7 +736,7 @@ function ScanlineSweep({ scanTrigger, reducedMotion }: { scanTrigger: number; re
 
   return (
     <mesh ref={mesh} visible={false} position={[0, 0.02, 0]}>
-      <planeGeometry args={[4.9, 3.5]} />
+      <planeGeometry args={[4.9, SWEEP_HEIGHT]} />
       <shaderMaterial
         ref={material}
         uniforms={uniforms}
@@ -719,25 +783,35 @@ function DroneAssembly({
   bloomEnabled: boolean;
 }) {
   const rig = useRef<Group>(null);
-  const { pointer } = useThree();
+  const pointer = useWindowPointer();
   const xrayAmount = useRef(0);
+  const elapsed = useRef(0);
   /** Scroll progress, pushed toward the exploded state while X-Ray is on. */
-  const assemblyRef = useRef(progressRef.current);
+  const assemblyRef = useRef(1);
 
   useFrame((_, delta) => {
+    elapsed.current += Math.min(delta, 0.1);
+    const t = elapsed.current;
     const target = xrayRef.current ? 1 : 0;
     xrayAmount.current += (target - xrayAmount.current) * (1 - Math.exp(-delta * 4));
     if (Math.abs(target - xrayAmount.current) < 0.001) xrayAmount.current = target;
     const scroll = progressRef.current;
-    assemblyRef.current = scroll + (Math.max(scroll, 0.85) - scroll) * xrayAmount.current;
+    const opened = scroll + (Math.max(scroll, 0.85) - scroll) * xrayAmount.current;
+    // On load the parts fly in and dock.
+    const intro = reducedMotion ? 0 : 1 - Math.min(1, Math.max(0, (t - 0.4) / 2));
+    assemblyRef.current = Math.max(opened, intro);
 
     if (!rig.current) return;
     const damping = 1 - Math.exp(-delta * 4.5);
-    // The assembly turns with the pipeline, so each step is seen from a new angle.
-    const targetYaw = reducedMotion ? 0 : scroll * Math.PI * 0.45 + pointer.x * 0.12;
-    const targetPitch = reducedMotion ? 0 : scroll * 0.08 - pointer.y * 0.075;
+    const live = reducedMotion ? 0 : 1;
+    // The assembly orbits with the pipeline, so each step is seen from a new angle.
+    const targetYaw = live * (scroll * Math.PI * 1.1 + pointer.current.x * 0.4 + Math.sin(t * 0.3) * 0.22);
+    const targetPitch = live * (scroll * 0.08 - pointer.current.y * 0.16 + Math.sin(t * 0.9) * 0.025);
+    const targetRoll = live * (-pointer.current.x * 0.07 + Math.sin(t * 0.7) * 0.035);
+    rig.current.position.y = live * Math.sin(t * 1.4) * 0.09;
     rig.current.rotation.y += (targetYaw - rig.current.rotation.y) * damping;
     rig.current.rotation.x += (targetPitch - rig.current.rotation.x) * damping;
+    rig.current.rotation.z += (targetRoll - rig.current.rotation.z) * damping;
   });
 
   return (
@@ -775,12 +849,6 @@ export function DroneScene({ progressRef, scanTrigger, xrayRef }: DroneSceneProp
   const modelPath = useOptionalModelPath();
   const [qualityDegraded, setQualityDegraded] = useState(false);
   const [staticAfterDecline, setStaticAfterDecline] = useState(false);
-
-  useEffect(() => {
-    if (!qualityDegraded) return;
-    const timeout = window.setTimeout(() => setStaticAfterDecline(true), 700);
-    return () => window.clearTimeout(timeout);
-  }, [qualityDegraded]);
 
   const showStatic = isMobile || reducedMotion || staticAfterDecline || !hasWebGL();
 
@@ -828,6 +896,7 @@ export function DroneScene({ progressRef, scanTrigger, xrayRef }: DroneSceneProp
             bounds={() => [45, 120]}
             onDecline={() => setQualityDegraded(true)}
           >
+            {qualityDegraded && <LowFpsWatchdog onTooSlow={() => setStaticAfterDecline(true)} />}
             <Suspense fallback={null}>
               <DroneAssembly
                 progressRef={progressRef}

@@ -8,11 +8,15 @@ const BOT_KEYS = '6b23bd76f5205d047ffee11d,6b22d5ab94ad5ae9aaaf3525';
 const FRAME = '#BotPenguin-messenger';
 const LAUNCHER = '#botpenguin-launcher-12 .botpenguin-launcher-image-12';
 
+// The widget opens itself on page load; CSS keeps it hidden until this class is set.
+const REQUESTED = 'assistant-requested';
+
 const TIMEOUT_MS = 20000;
 // A freshly loaded widget may open by itself; give it this long before clicking.
 const AUTO_OPEN_GRACE_MS = 2500;
 
 export function isAssistantOpen(): boolean {
+  if (!document.documentElement.classList.contains(REQUESTED)) return false;
   const frame = document.querySelector<HTMLElement>(FRAME);
   return frame !== null && window.getComputedStyle(frame).display !== 'none';
 }
@@ -29,9 +33,10 @@ function loadWidget() {
   document.body.appendChild(script);
 }
 
-/** Loads the widget on first use, then opens the chat. Rejects if it never appears. */
+/** Opens the chat. Rejects if it never appears. */
 export function openAssistant(): Promise<void> {
   loadWidget();
+  document.documentElement.classList.add(REQUESTED);
   return new Promise((resolve, reject) => {
     const started = Date.now();
     // Already loaded means it will not open by itself, so click straight away.
@@ -47,7 +52,11 @@ export function openAssistant(): Promise<void> {
         launcherSeen ||= Date.now();
         if (Date.now() - launcherSeen >= grace) launcher.click();
       }
-      if (Date.now() - started > TIMEOUT_MS) reject(new Error('Assistant did not open'));
+      if (Date.now() - started > TIMEOUT_MS) {
+        // Drop a script that never produced a widget so the next try reloads it.
+        if (!launcher) document.getElementById(SCRIPT_ID)?.remove();
+        reject(new Error('Assistant did not open'));
+      }
       else window.setTimeout(tick, 250);
     };
     tick();

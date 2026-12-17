@@ -3,6 +3,7 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
 import TelemetryHeader from './components/dom/TelemetryHeader';
+import { revealOnScroll } from './lib/reveal';
 import SquadBuilder from './components/dom/SquadBuilder';
 import WatcherFace from './components/dom/WatcherFace';
 import {
@@ -57,6 +58,8 @@ export default function App() {
       lenisRef.current = null;
     };
   }, []);
+
+  useEffect(() => revealOnScroll(), []);
 
   const onProgress = useCallback((value: number) => {
     const progress = Math.min(1, Math.max(0, value));

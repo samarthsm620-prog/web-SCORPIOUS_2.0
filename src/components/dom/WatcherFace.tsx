@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { isAssistantOpen, openAssistant } from '../../lib/assistant';
 
 type Mood = 'happy' | 'neutral' | 'sad';
 
@@ -8,53 +9,69 @@ const MOUTHS: Record<Mood, string> = {
   sad: 'M31 57 L36 52 H44 L49 57',
 };
 
-// How long the pointer can be away before the face comes back.
-const REFORM_MS = 900;
+// How long the mouse rests on the box before the chat opens.
+const HOVER_MS = 450;
+
+type Chat = 'idle' | 'shy' | 'loading' | 'open' | 'failed';
+
+const LABELS: Record<Chat, string> = {
+  idle: 'ASK AI',
+  shy: 'ASK AI',
+  loading: 'CONNECTING…',
+  open: 'ASK AI',
+  failed: 'OFFLINE · RETRY',
+};
 
 const IDLE_MS = 6000;
 
 /**
- * A face that watches the pointer: happy when it is close or over something clickable,
- * sad when it is far away, gone or idle. Point at it (or tap it) and it turns shy,
- * dissolves and leaves a project submission button. Tracking goes through refs, so
- * pointer movement never re-renders React.
+ * The AI assistant box. Its face watches the pointer: happy when it is close or over
+ * something clickable, sad when it is far away, gone or idle. Rest the mouse on it (or
+ * tap it) and it turns shy and opens the chat. Tracking goes through refs, so pointer
+ * movement never re-renders React.
  */
-export default function WatcherFace({ onSubmit }: { onSubmit: () => void }) {
-  const [open, setOpen] = useState(false);
-  const rootRef = useRef<HTMLDivElement>(null);
-  const reformTimer = useRef(0);
+export default function WatcherFace() {
+  const [chat, setChat] = useState<Chat>('idle');
+  const hoverTimer = useRef(0);
+  const busy = useRef(false);
   const faceRef = useRef<SVGSVGElement>(null);
   const eyesRef = useRef<SVGGElement>(null);
   const mouthRef = useRef<SVGPathElement>(null);
 
-  const reveal = () => {
-    window.clearTimeout(reformTimer.current);
-    setOpen(true);
+  const open = () => {
+    window.clearTimeout(hoverTimer.current);
+    if (busy.current) return;
+    busy.current = true;
+    setChat('loading');
+    openAssistant()
+      .then(() => setChat('open'))
+      .catch(() => setChat('failed'))
+      .finally(() => {
+        busy.current = false;
+      });
   };
 
-  const reform = () => {
-    window.clearTimeout(reformTimer.current);
-    reformTimer.current = window.setTimeout(() => setOpen(false), REFORM_MS);
+  const onEnter = (pointerType: string) => {
+    if (pointerType !== 'mouse' || busy.current) return;
+    setChat('shy');
+    hoverTimer.current = window.setTimeout(open, HOVER_MS);
   };
 
-  // Touch has no hover, so a tap elsewhere or Escape brings the face back.
+  const onLeave = () => {
+    window.clearTimeout(hoverTimer.current);
+    setChat((current) => (current === 'shy' ? 'idle' : current));
+  };
+
+  // The widget has its own close button, so watch for the chat going away.
   useEffect(() => {
-    if (!open) return undefined;
-    const onDown = (event: PointerEvent) => {
-      if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
-    };
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setOpen(false);
-    };
-    window.addEventListener('pointerdown', onDown);
-    window.addEventListener('keydown', onKey);
-    return () => {
-      window.removeEventListener('pointerdown', onDown);
-      window.removeEventListener('keydown', onKey);
-    };
-  }, [open]);
+    if (chat !== 'open') return undefined;
+    const poll = window.setInterval(() => {
+      if (!isAssistantOpen()) setChat('idle');
+    }, 500);
+    return () => window.clearInterval(poll);
+  }, [chat]);
 
-  useEffect(() => () => window.clearTimeout(reformTimer.current), []);
+  useEffect(() => () => window.clearTimeout(hoverTimer.current), []);
 
   useEffect(() => {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
@@ -125,13 +142,16 @@ export default function WatcherFace({ onSubmit }: { onSubmit: () => void }) {
   }, []);
 
   return (
-    <div
-      ref={rootRef}
-      className={`watcher${open ? ' is-open' : ''}`}
-      onPointerEnter={(event) => event.pointerType === 'mouse' && reveal()}
-      onPointerLeave={(event) => event.pointerType === 'mouse' && reform()}
+    <button
+      type="button"
+      className={`watcher is-${chat}`}
+      aria-label="Open the AI assistant chat"
+      aria-busy={chat === 'loading'}
+      onClick={open}
+      onPointerEnter={(event) => onEnter(event.pointerType)}
+      onPointerLeave={onLeave}
     >
-      <div className="watcher__character" onClick={reveal} aria-hidden="true">
+      <span className="watcher__character" aria-hidden="true">
         <svg ref={faceRef} className="watcher-face" viewBox="0 0 80 80" data-mood="neutral">
           <path className="watcher-face__mast" d="M40 12 V4" />
           <rect className="watcher-face__beacon" x="36.5" y="1" width="7" height="5" rx="1" />
@@ -154,13 +174,8 @@ export default function WatcherFace({ onSubmit }: { onSubmit: () => void }) {
           </g>
           <path className="watcher-face__blush" d="M19 53 l4 -6 M24 53 l4 -6 M52 53 l4 -6 M57 53 l4 -6" />
         </svg>
-      </div>
-      <span className="watcher__sparkles" aria-hidden="true">
-        {Array.from({ length: 8 }, (_, index) => <i key={index} />)}
       </span>
-      <button className="watcher__submit" type="button" onClick={onSubmit} onFocus={reveal} onBlur={reform}>
-        SUBMIT PROJECT <span aria-hidden="true">↗</span>
-      </button>
-    </div>
+      <span className="watcher__label" aria-live="polite">{LABELS[chat]}</span>
+    </button>
   );
 }

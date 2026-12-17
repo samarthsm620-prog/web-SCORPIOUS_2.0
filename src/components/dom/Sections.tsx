@@ -6,6 +6,7 @@ import type { MutableRefObject } from 'react';
 import { verifiedBuilds, type VerifiedBuild } from '../../data/builds';
 import { teamProfile } from '../../data/teamProfile';
 import SceneErrorBoundary from './SceneErrorBoundary';
+import { BrandEmblem, BrandLockup } from './BrandLogo';
 import XrayHud from './XrayHud';
 const DroneScene = lazy(() => import('../canvas/DroneScene'));
 
@@ -194,6 +195,7 @@ export function HeroPipeline({ progressRef, scanTrigger, activeStep, lenisRef, o
       </div>
       <div className="experience__content">
         <section className="hero-section" id="top" aria-labelledby="hero-heading">
+          <BrandEmblem />
           <div className="hero-section__content section-shell">
             <div className="hero-copy">
               <div className="hero-status"><span className="status-dot" /> BUILD ACCESS / OPEN TO ALL</div>
@@ -395,8 +397,7 @@ export function SiteFooter() {
   return (
     <footer className="site-footer section-shell">
       <a className="brand-lockup brand-lockup--footer" href="#top" aria-label="SCORPIOUS 2.0 back to top">
-        <svg className="brand-mark" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="13" /><path d="M18 2v32M2 18h32M8 8l20 20M28 8 8 28" /><circle cx="18" cy="18" r="4" /></svg>
-        <span className="brand-wordmark">SCORPIOUS<span>_2.0</span></span>
+        <BrandLockup />
       </a>
       <p>Build something that has to work.<br /><span>Then leave the door open.</span></p>
       <div className="footer-links">

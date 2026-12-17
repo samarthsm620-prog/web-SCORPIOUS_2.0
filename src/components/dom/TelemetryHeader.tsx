@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { BrandLockup } from './BrandLogo';
 
 interface TelemetryHeaderProps {
   onPitch: () => void;
@@ -21,12 +22,7 @@ export default function TelemetryHeader({ onPitch }: TelemetryHeaderProps) {
       <a className="skip-link" href="#main-content">Skip to content</a>
       <header className="site-header">
         <a className="brand-lockup" href="#top" aria-label="SCORPIOUS 2.0 home" onClick={closeMenu}>
-          <svg className="brand-mark" viewBox="0 0 36 36" aria-hidden="true">
-            <circle cx="18" cy="18" r="13" />
-            <path d="M18 2v32M2 18h32M8 8l20 20M28 8 8 28" />
-            <circle cx="18" cy="18" r="4" />
-          </svg>
-          <span className="brand-wordmark">SCORPIOUS<span>_2.0</span></span>
+          <BrandLockup />
         </a>
 
         <div className="header-system" aria-hidden="true">

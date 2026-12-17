@@ -482,3 +482,91 @@ h1, h2, h3, h4, .brand-wordmark { font-family: var(--display-font); }
   .pipeline-panel__body, .lead-section__aside { padding-left: .85rem; }
   .lead-section__main { padding-top: 1.4rem; }
 }
+
+/* Projected CAD callouts: one unique badge per exploded-view part. */
+.drone-callout-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  overflow: hidden;
+  pointer-events: none;
+}
+.drone-callout {
+  position: absolute;
+  top: var(--anchor-y, 50%);
+  left: var(--anchor-x, 50%);
+  width: 0;
+  height: 0;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity .24s ease, visibility .24s ease;
+}
+.drone-callout-layer.is-active .drone-callout,
+.drone-callout-layer--mobile.is-active .drone-callout { opacity: 1; visibility: visible; }
+.drone-callout__anchor {
+  position: absolute;
+  z-index: 2;
+  top: -3px;
+  left: -3px;
+  width: 6px;
+  height: 6px;
+  border: 1px solid var(--obsidian);
+  border-radius: 50%;
+  background: var(--orange);
+  box-shadow: 0 0 0 3px rgba(255,79,0,.12), 0 0 12px rgba(255,79,0,.42);
+}
+.drone-callout__leader {
+  position: absolute;
+  top: -1px;
+  height: 1px;
+  background: linear-gradient(90deg, rgba(255,79,0,.9), rgba(139,146,160,.58));
+}
+.drone-callout--left .drone-callout__leader {
+  left: 0;
+  width: max(36px, calc(var(--anchor-x, 50vw) - clamp(8rem, 15vw, 14rem)));
+  transform: translateX(-100%);
+}
+.drone-callout--right .drone-callout__leader {
+  left: 0;
+  width: max(36px, calc(100vw - var(--anchor-x, 50vw) - clamp(8rem, 15vw, 14rem)));
+}
+.drone-callout__badge {
+  position: fixed;
+  top: var(--lane-top);
+  display: grid;
+  min-width: 9.5rem;
+  gap: .18rem;
+  padding: .52rem .68rem .55rem;
+  border: 1px solid rgba(139,146,160,.48);
+  background: rgba(12,15,20,.82);
+  box-shadow: 0 10px 28px rgba(0,0,0,.24), inset 0 1px 0 rgba(255,255,255,.035);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  color: var(--white);
+  font-family: var(--mono);
+  line-height: 1.15;
+  white-space: nowrap;
+  pointer-events: auto;
+  transition: border-color .18s ease, transform .18s ease;
+}
+.drone-callout__badge:hover { border-color: var(--muted-bright); transform: translateY(-2px); }
+.drone-callout--left .drone-callout__badge { left: clamp(.8rem, 4.7vw, 5rem); border-left: 2px solid var(--orange); text-align: left; }
+.drone-callout--right .drone-callout__badge { right: clamp(.8rem, 4.7vw, 5rem); border-right: 2px solid var(--orange); text-align: right; }
+.drone-callout__tag { color: var(--orange); font-size: .49rem; letter-spacing: .09em; }
+.drone-callout__badge strong { color: var(--white); font-size: .66rem; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
+.drone-callout__badge small { color: var(--muted-bright); font-size: .49rem; letter-spacing: .04em; }
+.drone-callout-layer--mobile { display: none; }
+@media (max-width: 760px) {
+  .drone-callout-layer--mobile { display: block; }
+  .drone-callout-layer--mobile .drone-callout { top: var(--lane-top); left: auto; }
+  .drone-callout-layer--mobile .drone-callout--left { left: 8%; }
+  .drone-callout-layer--mobile .drone-callout--right { right: 8%; }
+  .drone-callout-layer--mobile .drone-callout__leader { width: 2.4rem; }
+  .drone-callout-layer--mobile .drone-callout--left .drone-callout__leader { transform: translateX(-100%); }
+  .drone-callout-layer--mobile .drone-callout__badge { position: absolute; top: -1.05rem; min-width: 7.9rem; padding: .38rem .48rem .4rem; }
+  .drone-callout-layer--mobile .drone-callout--left .drone-callout__badge { left: 1.2rem; }
+  .drone-callout-layer--mobile .drone-callout--right .drone-callout__badge { right: 1.2rem; }
+  .drone-callout__tag { font-size: .42rem; }
+  .drone-callout__badge strong { font-size: .56rem; }
+  .drone-callout__badge small { font-size: .42rem; }
+}

@@ -6,10 +6,11 @@ import {
   useRef,
   useState,
   type ErrorInfo,
+  type CSSProperties,
   type MutableRefObject,
   type ReactNode,
 } from 'react';
-import { Canvas, useFrame } from '@react-three/fiber';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import {
   Bloom,
   EffectComposer,
@@ -183,55 +184,123 @@ function useOptionalModelPath(): string | null {
   return path;
 }
 
-interface TechnicalLabelProps {
-  progressRef: MutableRefObject<number>;
+interface DroneCallout {
+  index: string;
+  material: string;
   title: string;
   detail: string;
-  position: [number, number, number];
-  align?: 'left' | 'right';
+  anchor: [number, number, number];
+  lane: 'left' | 'right';
+  laneTop: string;
 }
 
-function TechnicalLabel({ progressRef, title, detail, position, align = 'left' }: TechnicalLabelProps) {
-  const labelRef = useRef<HTMLDivElement>(null);
+const DRONE_CALLOUTS: DroneCallout[] = [
+  { index: '01', material: 'CFRP', title: 'Carbon Arm', detail: 'Torsion spar', anchor: [1.32, 0.16, 0.06], lane: 'left', laneTop: '24%' },
+  { index: '02', material: 'BLDC', title: 'Rotor', detail: 'Rotor stack', anchor: [2.2, 0.66, 0.16], lane: 'right', laneTop: '18%' },
+  { index: '03', material: 'Cu', title: 'Stator Winding', detail: 'Laminated core', anchor: [2.35, 0.45, 0.08], lane: 'right', laneTop: '42%' },
+  { index: '04', material: 'ACTUATOR', title: 'Actuator Core', detail: 'Precision stack', anchor: [0.16, 0.36, 0.28], lane: 'left', laneTop: '62%' },
+  { index: '05', material: 'LiDAR', title: 'LiDAR', detail: '360° optical sweep', anchor: [0.02, 0.82, 0.72], lane: 'right', laneTop: '70%' },
+];
+
+function CalloutBadge({ callout, activeRef }: { callout: DroneCallout; activeRef: MutableRefObject<number> }) {
+  const rootRef = useRef<HTMLDivElement>(null);
 
   useFrame(() => {
-    const node = labelRef.current;
-    if (!node) return;
-    const shown = progressRef.current >= 0.5;
-    node.style.opacity = shown ? '1' : '0';
-    node.style.visibility = shown ? 'visible' : 'hidden';
+    const root = rootRef.current;
+    if (!root) return;
+    const active = activeRef.current >= 0.38;
+    root.classList.toggle('is-active', active);
+    root.setAttribute('aria-hidden', active ? 'false' : 'true');
   });
 
   return (
-    <Html position={position} center distanceFactor={7} zIndexRange={[20, 0]}>
-      <div
-        ref={labelRef}
-        role="note"
-        aria-label={`${title}: ${detail}`}
-        style={{
-          minWidth: 116,
-          padding: '7px 9px',
-          border: '1px solid rgba(139, 146, 160, .42)',
-          borderLeft: align === 'left' ? '2px solid #FF4F00' : undefined,
-          borderRight: align === 'right' ? '2px solid #FF4F00' : undefined,
-          background: 'rgba(7, 12, 15, .86)',
-          color: '#F2F4F7',
-          fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
-          fontSize: 9,
-          lineHeight: 1.45,
-          letterSpacing: '.07em',
-          textAlign: align,
-          opacity: 0,
-          visibility: 'hidden',
-          pointerEvents: 'none',
-          whiteSpace: 'nowrap',
-          transition: 'opacity 180ms ease',
-        }}
-      >
-        <span style={{ display: 'block', color: '#FF4F00', fontSize: 8 }}>{title}</span>
-        <span style={{ color: 'rgba(244,244,246,.72)' }}>{detail}</span>
+    <div
+      ref={rootRef}
+      className={`drone-callout drone-callout--${callout.lane}`}
+      style={{ '--lane-top': callout.laneTop } as CSSProperties}
+      role="note"
+      aria-label={`${callout.index} ${callout.title}: ${callout.detail}`}
+      aria-hidden="true"
+    >
+      <span className="drone-callout__anchor" aria-hidden="true" />
+      <span className="drone-callout__leader" aria-hidden="true" />
+      <span className="drone-callout__badge">
+        <span className="drone-callout__tag">{callout.index} · {callout.material}</span>
+        <strong>{callout.title}</strong>
+        <small>{callout.detail}</small>
+      </span>
+    </div>
+  );
+}
+
+function DroneCalloutOverlay({ activeRef, rigRef }: { activeRef: MutableRefObject<number>; rigRef: MutableRefObject<Group | null> }) {
+  const { camera, size } = useThree();
+  const layerRef = useRef<HTMLDivElement>(null);
+  const points = useMemo(() => DRONE_CALLOUTS.map(() => new Vector3()), []);
+  const projected = useMemo(() => DRONE_CALLOUTS.map(() => ({ x: 0, y: 0 })), []);
+
+  useFrame(() => {
+    const layer = layerRef.current;
+    const rig = rigRef.current;
+    if (!layer || !rig) return;
+    const active = activeRef.current >= 0.38;
+    layer.classList.toggle('is-active', active);
+    DRONE_CALLOUTS.forEach((callout, index) => {
+      const node = layer.children[index] as HTMLElement | undefined;
+      if (!node) return;
+      points[index].set(...callout.anchor);
+      rig.localToWorld(points[index]);
+      points[index].project(camera);
+      projected[index].x = (points[index].x * 0.5 + 0.5) * size.width;
+      projected[index].y = (-points[index].y * 0.5 + 0.5) * size.height;
+      node.style.setProperty('--anchor-x', `${projected[index].x}px`);
+      node.style.setProperty('--anchor-y', `${projected[index].y}px`);
+    });
+  });
+
+  return (
+    <Html fullscreen zIndexRange={[30, 0]}>
+      <div ref={layerRef} className="drone-callout-layer" aria-label="Exploded-view part callouts">
+        {DRONE_CALLOUTS.map((callout) => <CalloutBadge key={callout.index} callout={callout} activeRef={activeRef} />)}
       </div>
     </Html>
+  );
+}
+
+function MobileCalloutOverlay({ progressRef }: { progressRef: MutableRefObject<number> }) {
+  const layerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    let frame = 0;
+    const sync = () => {
+      layerRef.current?.classList.toggle('is-active', progressRef.current >= 0.38);
+      frame = requestAnimationFrame(sync);
+    };
+    frame = requestAnimationFrame(sync);
+    return () => cancelAnimationFrame(frame);
+  }, [progressRef]);
+
+  return (
+    <div ref={layerRef} className="drone-callout-layer drone-callout-layer--mobile" aria-label="Exploded-view part callouts">
+      {DRONE_CALLOUTS.map((callout) => (
+        <div
+          className={`drone-callout drone-callout--${callout.lane}`}
+          style={{ '--lane-top': callout.laneTop } as CSSProperties}
+          role="note"
+          aria-label={`${callout.index} ${callout.title}: ${callout.detail}`}
+          aria-hidden="true"
+          key={callout.index}
+        >
+          <span className="drone-callout__anchor" aria-hidden="true" />
+          <span className="drone-callout__leader" aria-hidden="true" />
+          <span className="drone-callout__badge">
+            <span className="drone-callout__tag">{callout.index} · {callout.material}</span>
+            <strong>{callout.title}</strong>
+            <small>{callout.detail}</small>
+          </span>
+        </div>
+      ))}
+    </div>
   );
 }
 
@@ -347,16 +416,12 @@ function MotorAssembly({
   angle,
   progressRef,
   reducedMotion,
-  labelAlign,
   xrayAmount,
-  labelProgressRef,
 }: {
   xrayAmount: MutableRefObject<number>;
-  labelProgressRef: MutableRefObject<number>;
   angle: number;
   progressRef: MutableRefObject<number>;
   reducedMotion: boolean;
-  labelAlign: 'left' | 'right';
 }) {
   const root = useRef<Group>(null);
   const coilStack = useRef<Group>(null);
@@ -385,13 +450,6 @@ function MotorAssembly({
     <group rotation={[0, angle, 0]}>
       <group ref={root}>
         <ArmStructure />
-        <TechnicalLabel
-          progressRef={labelProgressRef}
-          title="01 / CARBON ARM"
-          detail="CFRP · torsion spar"
-          position={[1.16, 0.27, 0.08]}
-          align={labelAlign}
-        />
         <group ref={coilStack} position={[2.2, 0.13, 0]}>
           {[0, 1, 2].map((ring) => (
             <mesh key={ring} rotation={[Math.PI / 2, 0, 0]} castShadow>
@@ -449,13 +507,6 @@ function MotorAssembly({
             <ringGeometry args={[0.2, 1.08, 48]} />
             <meshBasicMaterial color="#8B92A0" transparent opacity={0.028} side={2} depthWrite={false} />
           </mesh>
-          <TechnicalLabel
-            progressRef={labelProgressRef}
-            title="02 / ROTOR"
-            detail="BLDC · rotor stack"
-            position={[0.1, 0.54, 0.28]}
-            align={labelAlign}
-          />
         </group>
         <group ref={rotorAssembly} position={[2.2, 0.32, 0]}>
           <mesh castShadow>
@@ -467,13 +518,6 @@ function MotorAssembly({
             <meshStandardMaterial color="#8B92A0" emissive="#8B92A0" emissiveIntensity={0.3} />
           </mesh>
         </group>
-        <TechnicalLabel
-          progressRef={labelProgressRef}
-          title="03 / STATOR WINDING"
-          detail="Cu · laminated core"
-          position={[2.38, 0.49, 0.26]}
-          align={labelAlign}
-        />
       </group>
     </group>
   );
@@ -594,9 +638,7 @@ function CentralSubsystems({
   progressRef,
   modelPath,
   xrayAmount,
-  labelProgressRef,
 }: {
-  labelProgressRef: MutableRefObject<number>;
   progressRef: MutableRefObject<number>;
   modelPath: string | null;
   xrayAmount: MutableRefObject<number>;
@@ -627,12 +669,6 @@ function CentralSubsystems({
             <meshStandardMaterial color={index === 1 ? '#e09154' : '#aa5c2c'} metalness={0.9} roughness={0.22} />
           </mesh>
         ))}
-        <TechnicalLabel
-          progressRef={labelProgressRef}
-          title="04 / ACTUATOR CORE"
-          detail="BLDC · precision stack"
-          position={[0.16, 0.28, 0.35]}
-        />
       </group>
       <group ref={lidar}>
         <group ref={sweep}>
@@ -664,13 +700,6 @@ function CentralSubsystems({
           );
         })}
         </group>
-        <TechnicalLabel
-          progressRef={labelProgressRef}
-          title="05 / LIDAR"
-          detail="360° optical sweep"
-          position={[0.03, 0.08, 1.08]}
-          align="right"
-        />
       </group>
     </>
   );
@@ -788,6 +817,7 @@ function DroneAssembly({
   const floorRing = useRef<Mesh>(null);
   const pointer = useWindowPointer();
   const xrayAmount = useRef(0);
+  const calloutProgress = useRef(0);
   const elapsed = useRef(0);
   /** Scroll progress, pushed toward the exploded state while X-Ray is on. */
   const assemblyRef = useRef(1);
@@ -799,6 +829,7 @@ function DroneAssembly({
     xrayAmount.current += (target - xrayAmount.current) * (1 - Math.exp(-delta * 4));
     if (Math.abs(target - xrayAmount.current) < 0.001) xrayAmount.current = target;
     const scroll = progressRef.current;
+    calloutProgress.current = Math.max(scroll, xrayAmount.current);
     const opened = scroll + (Math.max(scroll, 0.85) - scroll) * xrayAmount.current;
     // On load the parts fly in and dock.
     const intro = reducedMotion ? 0 : 1 - Math.min(1, Math.max(0, (t - 0.4) / 2));
@@ -826,12 +857,12 @@ function DroneAssembly({
       <StudioLighting />
       <ContactShadows position={[0, -0.92, 0]} opacity={0.42} scale={7} blur={0.65} far={4.5} resolution={512} color="#000000" />
       <group ref={rig}>
-        <CentralSubsystems progressRef={assemblyRef} modelPath={modelPath} xrayAmount={xrayAmount} labelProgressRef={progressRef} />
+        <CentralSubsystems progressRef={assemblyRef} modelPath={modelPath} xrayAmount={xrayAmount} />
         <ControlBoard progressRef={assemblyRef} xrayAmount={xrayAmount} />
-        <MotorAssembly angle={0} progressRef={assemblyRef} reducedMotion={reducedMotion} labelAlign="left" xrayAmount={xrayAmount} labelProgressRef={progressRef} />
-        <MotorAssembly angle={Math.PI} progressRef={assemblyRef} reducedMotion={reducedMotion} labelAlign="right" xrayAmount={xrayAmount} labelProgressRef={progressRef} />
-        <MotorAssembly angle={-Math.PI / 2} progressRef={assemblyRef} reducedMotion={reducedMotion} labelAlign="left" xrayAmount={xrayAmount} labelProgressRef={progressRef} />
-        <MotorAssembly angle={Math.PI / 2} progressRef={assemblyRef} reducedMotion={reducedMotion} labelAlign="right" xrayAmount={xrayAmount} labelProgressRef={progressRef} />
+        <MotorAssembly angle={0} progressRef={assemblyRef} reducedMotion={reducedMotion} xrayAmount={xrayAmount} />
+        <MotorAssembly angle={Math.PI} progressRef={assemblyRef} reducedMotion={reducedMotion} xrayAmount={xrayAmount} />
+        <MotorAssembly angle={-Math.PI / 2} progressRef={assemblyRef} reducedMotion={reducedMotion} xrayAmount={xrayAmount} />
+        <MotorAssembly angle={Math.PI / 2} progressRef={assemblyRef} reducedMotion={reducedMotion} xrayAmount={xrayAmount} />
         <mesh position={[0, -0.88, 0]} rotation={[-Math.PI / 2, 0, 0]}>
           <circleGeometry args={[2.85, 64]} />
           <meshBasicMaterial color="#10171a" transparent opacity={0.62} />
@@ -842,6 +873,7 @@ function DroneAssembly({
         </mesh>
         <ScanlineSweep scanTrigger={scanTrigger} reducedMotion={reducedMotion} />
       </group>
+      <DroneCalloutOverlay activeRef={calloutProgress} rigRef={rig} />
       {bloomEnabled && (
         <EffectComposer multisampling={0}>
           <Bloom intensity={0.22} luminanceThreshold={1.2} luminanceSmoothing={0.18} mipmapBlur />
@@ -884,6 +916,7 @@ export function DroneScene({ progressRef, scanTrigger, xrayRef }: DroneSceneProp
           pointerEvents: 'none',
         }}
       />
+      {isMobile && <MobileCalloutOverlay progressRef={progressRef} />}
       {!isMobile && !reducedMotion && !staticAfterDecline && hasWebGL() && (
         <Canvas
           dpr={qualityDegraded ? 1 : [1, 2]}

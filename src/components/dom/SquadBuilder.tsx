@@ -2,8 +2,8 @@ import { toPng } from 'html-to-image';
 import { useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { resourceRequestOptions, trackNames } from '../../data/tracks';
 import {
+  createLabSpecBrief,
   createPitchMailtoUrl,
-  createPitchShareUrl,
   emptyPitchState,
   loadPitchState,
   parseSharedPitch,
@@ -89,8 +89,8 @@ export default function SquadBuilder({ open, onClose }: SquadBuilderProps) {
   };
 
   const errorsForStep = (allErrors: string[]) => {
-    if (step === 0) return allErrors.filter((error) => error === 'Choose a track.');
-    if (step === 1) return allErrors.filter((error) => error !== 'Choose a track.');
+    if (step === 0) return allErrors.filter((error) => error === 'Choose an engineering domain.');
+    if (step === 1) return allErrors.filter((error) => error !== 'Choose an engineering domain.');
     return allErrors;
   };
 
@@ -120,7 +120,7 @@ export default function SquadBuilder({ open, onClose }: SquadBuilderProps) {
     const currentErrors = validatePitch(draft);
     if (currentErrors.length) {
       setErrors(currentErrors);
-      setStep(currentErrors.some((error) => error === 'Choose a track.') ? 0 : 1);
+      setStep(currentErrors.some((error) => error === 'Choose an engineering domain.') ? 0 : 1);
       return;
     }
     try {
@@ -134,15 +134,15 @@ export default function SquadBuilder({ open, onClose }: SquadBuilderProps) {
     }
   };
 
-  const copyShareLink = async () => {
+  const copyLabSpec = async () => {
     try {
-      const url = createPitchShareUrl(draft, window.location.href);
-      await navigator.clipboard.writeText(url);
-      setNotice('Share link copied. It contains the pitch details, not a name or contact information.');
+      await navigator.clipboard.writeText(createLabSpecBrief(draft));
+      setNotice('Lab spec brief copied to the clipboard.');
     } catch {
-      setNotice('Could not copy the share link. Check clipboard permissions and try again.');
+      setNotice('Could not copy the lab spec. Check clipboard permissions and try again.');
     }
   };
+
 
   const downloadPitchCard = async () => {
     if (!cardRef.current) return;
@@ -182,7 +182,7 @@ export default function SquadBuilder({ open, onClose }: SquadBuilderProps) {
 
   const titleError = errors.find((error) => error.includes('project title'));
   const problemError = errors.find((error) => error.includes('problem'));
-  const trackError = errors.find((error) => error === 'Choose a track.');
+  const trackError = errors.find((error) => error === 'Choose an engineering domain.');
 
   return (
     <div
@@ -202,8 +202,8 @@ export default function SquadBuilder({ open, onClose }: SquadBuilderProps) {
         <header className="squad-builder__header">
           <div>
             <p className="squad-builder__eyebrow">SCORPIOUS_2.0 / PROJECT INTAKE</p>
-            <h2 id="squad-builder-title" className="squad-builder__title">Build your squad</h2>
-            <p id="squad-builder-description" className="squad-builder__description">Bring the problem. We’ll help shape the build.</p>
+            <h2 id="squad-builder-title" className="squad-builder__title">Generate lab spec</h2>
+            <p id="squad-builder-description" className="squad-builder__description">Select a domain, specify the bench, and export a testable brief.</p>
           </div>
           <button className="squad-builder__close" type="button" aria-label="Close Squad Builder" onClick={onClose}>×</button>
         </header>
@@ -243,8 +243,8 @@ export default function SquadBuilder({ open, onClose }: SquadBuilderProps) {
 
           {step === 0 && (
             <fieldset className="squad-builder__fieldset">
-              <legend className="squad-builder__section-title">Choose a track</legend>
-              <p className="squad-builder__helper">Pick the area closest to your project. We can refine the boundaries as a squad.</p>
+              <legend className="squad-builder__section-title">Choose an engineering domain</legend>
+              <p className="squad-builder__helper">Select the system boundary for this test brief.</p>
               {trackError && <p id="squad-builder-track-error" className="squad-builder__field-error">{trackError}</p>}
               <div className="squad-builder__tracks">
                 {trackNames.map((track) => (
@@ -267,7 +267,7 @@ export default function SquadBuilder({ open, onClose }: SquadBuilderProps) {
 
           {step === 1 && (
             <fieldset className="squad-builder__fieldset">
-              <legend className="squad-builder__section-title">Describe the project</legend>
+              <legend className="squad-builder__section-title">Define the test</legend>
               <label className="squad-builder__field" htmlFor="squad-builder-title-input">
                 <span>Short project title <span aria-hidden="true">*</span></span>
                 <input
@@ -318,8 +318,8 @@ export default function SquadBuilder({ open, onClose }: SquadBuilderProps) {
 
           {step === 2 && (
             <fieldset className="squad-builder__fieldset">
-              <legend className="squad-builder__section-title">What could help you build?</legend>
-              <p className="squad-builder__helper">Choose any hardware or compute resources you may need. This is optional.</p>
+              <legend className="squad-builder__section-title">List hardware and teammates</legend>
+              <p className="squad-builder__helper">List the hardware, compute, fabrication, or teammate roles required.</p>
               <div className="squad-builder__resources">
                 {resourceRequestOptions.map((resource) => (
                   <label className="squad-builder__resource" key={resource}>
@@ -358,15 +358,15 @@ export default function SquadBuilder({ open, onClose }: SquadBuilderProps) {
               <div className="squad-builder__review-heading">
                 <div>
                   <p className="squad-builder__eyebrow">REVIEW / READY TO PREPARE</p>
-                  <h3 className="squad-builder__section-title">Your pitch card</h3>
+                  <h3 className="squad-builder__section-title">Lab spec brief</h3>
                 </div>
                 <div className="squad-builder__card-actions">
-                  <button className="squad-builder__secondary-button" type="button" onClick={copyShareLink}>Copy share link</button>
-                  <button className="squad-builder__secondary-button" type="button" onClick={downloadPitchCard}>Download pitch card</button>
+                  <button className="squad-builder__secondary-button" type="button" onClick={copyLabSpec}>Copy lab spec</button>
+                  <button className="squad-builder__secondary-button" type="button" onClick={downloadPitchCard}>Download brief card</button>
                 </div>
               </div>
               <article className="squad-builder__pitch-card" id="pitch-card" ref={cardRef} aria-label="Pitch card preview">
-                <p className="squad-builder__eyebrow">SCORPIOUS_2.0 / PROJECT PITCH</p>
+                <p className="squad-builder__eyebrow">SCORPIOUS_2.0 / LAB SPEC BRIEF</p>
                 <h4>{draft.title}</h4>
                 <p className="squad-builder__track-tag">{draft.track}</p>
                 <div className="squad-builder__card-block">

@@ -1,9 +1,8 @@
 export const trackNames = [
-  'Robotics',
-  'Cybersecurity',
-  'AI',
-  'IoT',
-  'Full-Stack',
+  'Robotics / Drones',
+  'Edge AI',
+  'Cybersecurity / IoT',
+  'Embedded / Full-Stack',
 ] as const;
 
 export type TrackName = (typeof trackNames)[number];
@@ -12,38 +11,32 @@ export interface TrackInfo {
   name: TrackName;
   index: string;
   description: string;
-  accent: 'orange' | 'cyan';
+  accent: 'orange';
 }
 
 export const tracks: readonly TrackInfo[] = [
   {
-    name: 'Robotics',
+    name: 'Robotics / Drones',
     index: '01',
-    description: 'Autonomous machines, flight systems, actuators, and control.',
+    description: 'Flight controllers, actuators, airframes, and control loops.',
     accent: 'orange',
   },
   {
-    name: 'Cybersecurity',
+    name: 'Cybersecurity / IoT',
     index: '02',
-    description: 'Secure systems, threat modeling, and resilient infrastructure.',
-    accent: 'cyan',
-  },
-  {
-    name: 'AI',
-    index: '03',
-    description: 'Applied models, edge inference, and useful automation.',
+    description: 'RF, kernel, network, and device security tests.',
     accent: 'orange',
   },
   {
-    name: 'IoT',
-    index: '04',
-    description: 'Connected devices, sensing, and dependable telemetry.',
-    accent: 'cyan',
+    name: 'Edge AI',
+    index: '03',
+    description: 'YOLO11n training, annotation flows, and GPU inference.',
+    accent: 'orange',
   },
   {
-    name: 'Full-Stack',
-    index: '05',
-    description: 'The software, interfaces, and services that make systems usable.',
+    name: 'Embedded / Full-Stack',
+    index: '04',
+    description: 'Arduino boards, sensors, and serial telemetry.',
     accent: 'orange',
   },
 ] as const;

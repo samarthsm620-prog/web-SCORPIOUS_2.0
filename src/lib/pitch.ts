@@ -104,6 +104,29 @@ export function preparePitch(storage: StorageLike, draft: PitchDraft, preparedAt
   return state;
 }
 
+
+export function createLabSpecBrief(draft: PitchDraft, preparedAt = new Date().toISOString()): string {
+  const normalized = normalizePitchDraft(draft);
+  if (!normalized || validatePitch(normalized).length > 0) throw new Error('Complete the lab spec before copying it.');
+  const resources = [...normalized.resourceRequests, ...(normalized.customResourceRequest ? [normalized.customResourceRequest] : [])];
+  return [
+    'SCORPIOUS_2.0 LAB SPEC BRIEF',
+    `REVISION: ${preparedAt}`,
+    `DOMAIN: ${normalized.track}`,
+    `PROJECT: ${normalized.title}`,
+    '',
+    'TEST OBJECTIVE',
+    normalized.problem,
+    '',
+    'REQUIRED HARDWARE / TEAMMATES',
+    ...(resources.length ? resources.map((item) => `- ${item}`) : ['- TO BE SPECIFIED']),
+    '',
+    'HANDOFF',
+    '- Define input, output, pass criteria, and measurement method before build.',
+    '- Record the tested revision and attach source links.',
+  ].join('\n');
+}
+
 export function createPitchMailtoUrl(draft: PitchDraft): string {
   const normalized = normalizePitchDraft(draft);
   if (!normalized || validatePitch(normalized).length > 0) {
@@ -180,7 +203,7 @@ export function parseSharedPitch(search: string): PitchDraft | null {
 
 export function validatePitch(draft: PitchDraft): string[] {
   const errors: string[] = [];
-  if (!draft || typeof draft !== 'object' || !isTrackName(draft.track)) errors.push('Choose a track.');
+  if (!draft || typeof draft !== 'object' || !isTrackName(draft.track)) errors.push('Choose an engineering domain.');
   if (typeof draft?.title !== 'string' || draft.title.trim().length < 4) errors.push('Add a project title of at least 4 characters.');
   if (typeof draft?.title === 'string' && draft.title.trim().length > 100) errors.push('Keep the project title under 100 characters.');
   if (typeof draft?.problem !== 'string' || draft.problem.trim().length < 24) errors.push('Describe the problem in at least 24 characters.');

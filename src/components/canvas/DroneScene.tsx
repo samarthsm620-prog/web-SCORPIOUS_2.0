@@ -210,9 +210,9 @@ function TechnicalLabel({ progressRef, title, detail, position, align = 'left' }
         style={{
           minWidth: 116,
           padding: '7px 9px',
-          border: '1px solid rgba(125, 232, 240, .42)',
-          borderLeft: align === 'left' ? '2px solid #00f0ff' : undefined,
-          borderRight: align === 'right' ? '2px solid #00f0ff' : undefined,
+          border: '1px solid rgba(139, 146, 160, .42)',
+          borderLeft: align === 'left' ? '2px solid #FF4F00' : undefined,
+          borderRight: align === 'right' ? '2px solid #FF4F00' : undefined,
           background: 'rgba(7, 12, 15, .86)',
           color: '#f4f4f6',
           fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
@@ -227,7 +227,7 @@ function TechnicalLabel({ progressRef, title, detail, position, align = 'left' }
           transition: 'opacity 180ms ease',
         }}
       >
-        <span style={{ display: 'block', color: '#00f0ff', fontSize: 8 }}>{title}</span>
+        <span style={{ display: 'block', color: '#FF4F00', fontSize: 8 }}>{title}</span>
         <span style={{ color: 'rgba(244,244,246,.72)' }}>{detail}</span>
       </div>
     </Html>
@@ -284,7 +284,7 @@ function ControlBoard({
     <group ref={board} visible={false}>
       <mesh>
         <boxGeometry args={[0.78, 0.035, 0.56]} />
-        <meshStandardMaterial color="#0f4a3c" metalness={0.35} roughness={0.45} />
+        <meshStandardMaterial color="#24272E" metalness={0.35} roughness={0.45} />
       </mesh>
       <mesh position={[0, 0.045, 0]}>
         <boxGeometry args={[0.2, 0.05, 0.2]} />
@@ -336,7 +336,7 @@ function ArmStructure() {
       ))}
       <mesh position={[1.12, 0.115, 0]}>
         <boxGeometry args={[0.65, 0.012, 0.025]} />
-        <meshStandardMaterial color="#ff4d00" emissive="#8a2100" emissiveIntensity={0.35} />
+        <meshStandardMaterial color="#FF4F00" emissive="#8A2100" emissiveIntensity={0.35} />
       </mesh>
     </group>
   );
@@ -361,7 +361,7 @@ function MotorAssembly({
   const coilStack = useRef<Group>(null);
   const motorShell = useRef<Group>(null);
   const rotor = useRef<Group>(null);
-  const hub = useRef<Group>(null);
+  const rotorAssembly = useRef<Group>(null);
   const spin = useRef<Group>(null);
   // Opposite pairs turn the same way, neighbours counter-rotate, like a real quad.
   const direction = Math.abs(Math.sin(angle)) > 0.5 ? -1 : 1;
@@ -377,7 +377,7 @@ function MotorAssembly({
     }
     // Slower in X-Ray so the parts stay readable.
     if (spin.current && !reducedMotion) spin.current.rotation.y += delta * direction * (11 - xrayAmount.current * 9.5);
-    if (hub.current) hub.current.position.y = 0.32 + e * 0.49;
+    if (rotorAssembly.current) rotorAssembly.current.position.y = 0.32 + e * 0.49;
   });
 
   return (
@@ -446,7 +446,7 @@ function MotorAssembly({
           </group>
           <mesh position={[0, 0.11, 0]} rotation={[-Math.PI / 2, 0, 0]}>
             <ringGeometry args={[0.2, 1.08, 48]} />
-            <meshBasicMaterial color="#00f0ff" transparent opacity={0.028} side={2} depthWrite={false} />
+            <meshBasicMaterial color="#8B92A0" transparent opacity={0.028} side={2} depthWrite={false} />
           </mesh>
           <TechnicalLabel
             progressRef={labelProgressRef}
@@ -456,14 +456,14 @@ function MotorAssembly({
             align={labelAlign}
           />
         </group>
-        <group ref={hub} position={[2.2, 0.32, 0]}>
+        <group ref={rotorAssembly} position={[2.2, 0.32, 0]}>
           <mesh castShadow>
             <cylinderGeometry args={[0.105, 0.14, 0.16, 24]} />
             <meshStandardMaterial color="#aeb8bc" {...metal} />
           </mesh>
           <mesh position={[0, 0.09, 0]}>
             <cylinderGeometry args={[0.067, 0.067, 0.035, 20]} />
-            <meshStandardMaterial color="#00e9f6" emissive="#00cbd8" emissiveIntensity={0.3} />
+            <meshStandardMaterial color="#8B92A0" emissive="#8B92A0" emissiveIntensity={0.3} />
           </mesh>
         </group>
         <TechnicalLabel
@@ -637,16 +637,16 @@ function CentralSubsystems({
         <group ref={sweep}>
         <mesh rotation={[Math.PI / 2, 0, 0]}>
           <torusGeometry args={[0.91, 0.027, 12, 96]} />
-          <meshBasicMaterial color="#00f0ff" transparent opacity={0.9} />
+          <meshBasicMaterial color="#8B92A0" transparent opacity={0.9} />
         </mesh>
         <mesh rotation={[Math.PI / 2, 0, 0]}>
           <torusGeometry args={[0.98, 0.008, 8, 96]} />
-          <meshBasicMaterial color="#83fbff" transparent opacity={0.44} />
+          <meshBasicMaterial color="#C3C7CE" transparent opacity={0.44} />
         </mesh>
         <mesh>
           <cylinderGeometry args={[0.91, 0.91, 0.026, 96, 1, true]} />
           <meshBasicMaterial
-            color="#00eaf8"
+            color="#8B92A0"
             transparent
             opacity={0.13}
             side={2}
@@ -658,7 +658,7 @@ function CentralSubsystems({
           return (
             <mesh key={index} position={[Math.cos(angle) * 0.91, 0, Math.sin(angle) * 0.91]}>
               <sphereGeometry args={[index % 3 === 0 ? 0.035 : 0.018, 8, 8]} />
-              <meshBasicMaterial color="#83fbff" transparent opacity={index % 3 === 0 ? 0.9 : 0.55} />
+              <meshBasicMaterial color="#C3C7CE" transparent opacity={index % 3 === 0 ? 0.9 : 0.55} />
             </mesh>
           );
         })}
@@ -688,7 +688,7 @@ function ScanlineSweep({ scanTrigger, reducedMotion }: { scanTrigger: number; re
     () => ({
       uProgress: { value: 0 },
       uOpacity: { value: 0 },
-      uColor: { value: new Color('#00f0ff') },
+      uColor: { value: new Color('#FF4F00') },
     }),
     [],
   );
@@ -755,13 +755,13 @@ function StudioLighting() {
     <>
       <ambientLight intensity={0.42} />
       <directionalLight position={[5, 7, 4]} intensity={2.5} color="#e5f5ff" castShadow />
-      <pointLight position={[-4, 1, -3]} intensity={18} distance={10} color="#00c8d8" />
-      <pointLight position={[3, -1, -4]} intensity={12} distance={9} color="#ff4d00" />
+      <pointLight position={[-4, 1, -3]} intensity={18} distance={10} color="#8B92A0" />
+      <pointLight position={[3, -1, -4]} intensity={12} distance={9} color="#FF4F00" />
       <Environment resolution={256}>
         <Lightformer form="rect" intensity={5} color="#ffffff" position={[0, 5, 2]} scale={[8, 1.3, 1]} />
-        <Lightformer form="rect" intensity={3.5} color="#d9f7ff" position={[-5, 1, 0]} rotation={[0, Math.PI / 3, 0]} scale={[1.2, 6, 1]} />
+        <Lightformer form="rect" intensity={3.5} color="#D7DADE" position={[-5, 1, 0]} rotation={[0, Math.PI / 3, 0]} scale={[1.2, 6, 1]} />
         <Lightformer form="rect" intensity={4} color="#ffffff" position={[5, 2, -2]} rotation={[0, -Math.PI / 4, 0]} scale={[1, 5, 1]} />
-        <Lightformer form="rect" intensity={2.5} color="#78f6ff" position={[0, -3, -4]} rotation={[Math.PI / 2, 0, 0]} scale={[6, 1, 1]} />
+        <Lightformer form="rect" intensity={2.5} color="#C3C7CE" position={[0, -3, -4]} rotation={[Math.PI / 2, 0, 0]} scale={[6, 1, 1]} />
       </Environment>
     </>
   );
@@ -891,7 +891,7 @@ export function DroneScene({ progressRef, scanTrigger, xrayRef }: DroneSceneProp
             transition: 'opacity 650ms ease',
           }}
         >
-          <color attach="background" args={['#090a0c']} />
+          <color attach="background" args={['#0A0B0D']} />
           <PerformanceMonitor
             bounds={() => [45, 120]}
             onDecline={() => setQualityDegraded(true)}

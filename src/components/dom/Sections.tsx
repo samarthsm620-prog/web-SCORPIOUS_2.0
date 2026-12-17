@@ -36,37 +36,37 @@ const pipelineSteps = [
   {
     index: 0,
     code: '00',
-    title: 'IDEATE',
-    copy: 'Start with a problem worth solving. Bring a question, a rough sketch, or a system that needs to work better.',
-    detail: 'OPEN BRIEF / ANY STUDENT CAN LEAD',
+    title: 'IDEATION',
+    copy: 'Write the failure mode, target user, and measurable output before selecting parts.',
+    detail: '00_IDEATION / DEFINE INPUTS',
   },
   {
     index: 1,
     code: '01',
-    title: 'PROTOTYPE',
-    copy: 'Build the smallest useful version. Assemble the right mix of people, tools, sensors, and compute around the problem.',
-    detail: 'HARDWARE / SOFTWARE / PEOPLE',
+    title: 'SIMULATION',
+    copy: 'Model the control loop, data path, and constraints before committing to hardware.',
+    detail: '01_SIMULATION / MODEL SYSTEM',
   },
   {
     index: 2,
     code: '02',
-    title: 'VALIDATE',
-    copy: 'Test it against the constraints. Measure what happened, document what failed, and feed that into the next iteration.',
-    detail: 'TEST / MEASURE / ITERATE',
+    title: 'PROTOTYPING',
+    copy: 'Assemble the minimum circuit or service and record the first working signal.',
+    detail: '02_PROTOTYPING / BUILD MINIMUM',
   },
   {
     index: 3,
     code: '03',
-    title: 'INTEGRATE',
-    copy: 'Bring the parts together as one system, then check how hardware, software, and people hand off to each other.',
-    detail: 'SYSTEM / INTERFACES / HANDOFF',
+    title: 'STRESS TEST',
+    copy: 'Drive the system past nominal load and log thermal, latency, and recovery behavior.',
+    detail: '03_STRESS_TEST / LOG FAILURE',
   },
   {
     index: 4,
     code: '04',
-    title: 'OPEN-SOURCE',
-    copy: 'Leave a trail someone else can build on. Publish the useful parts, share the learning, and keep the door open.',
-    detail: 'DOCUMENT / SHARE / REPEAT',
+    title: 'DEPLOYMENT',
+    copy: 'Ship the tested build, pin the revision, and publish the operating notes and source links.',
+    detail: '04_DEPLOYMENT / PIN REVISION',
   },
 ] as const;
 
@@ -128,9 +128,9 @@ function PipelineSection({ activeStep, lenisRef, onProgress, onStepJump }: Pick<
         <div className="pipeline-heading-row">
           <div>
             <p className="kicker">FROM FIRST QUESTION TO OPEN BUILD</p>
-            <h2 id="pipeline-heading">One system.<br /><em>Five deliberate moves.</em></h2>
+            <h2 id="pipeline-heading">One system.<br /><em>Five recorded states.</em></h2>
           </div>
-          <p className="section-copy">The assembly opens as the work moves forward. Scroll the sequence or select a step to inspect the system.</p>
+          <p className="section-copy">The assembly separates along local axes as the state changes. Scroll or select a step to inspect the hardware.</p>
         </div>
         <nav className="stepper" aria-label="Engineering pipeline steps">
           {pipelineSteps.map((step) => (
@@ -157,7 +157,7 @@ function PipelineSection({ activeStep, lenisRef, onProgress, onStepJump }: Pick<
                 <p className="kicker">{step.detail}</p>
                 <h3 id={`pipeline-step-${step.code}`}>{step.title}<span>.</span></h3>
                 <p>{step.copy}</p>
-                <div className="pipeline-panel__rule"><span /> <span>SCORPIOUS_2.0 / BUILD WITH INTENT</span></div>
+                <div className="pipeline-panel__rule"><span /> <span>SCORPIOUS_2.0 / RECORDED BUILD STATE</span></div>
               </div>
               <div className="pipeline-panel__signal" aria-hidden="true">
                 <span>{step.code}</span>
@@ -200,8 +200,8 @@ export function HeroPipeline({ progressRef, scanTrigger, activeStep, lenisRef, o
             <div className="hero-copy">
               <div className="hero-status"><span className="status-dot" /> BUILD ACCESS / OPEN TO ALL</div>
               <p className="hero-index">SYSTEMS / 00—04 <span>·</span> STUDENT ENGINEERING COLLECTIVE</p>
-              <h1 id="hero-heading">Build systems.<br /><em>Lead the work.</em></h1>
-              <p className="hero-description">SCORPIOUS_2.0 is an open student engineering collective. Bring a problem, form a squad, and make something real—together.</p>
+              <h1 id="hero-heading">Measure systems.<br /><em>Ship the build.</em></h1>
+              <p className="hero-description">SCORPIOUS_2.0 documents student builds across flight systems, YOLO11n training, Arduino resources, and full-stack deployments.</p>
               <div className="hero-actions">
                 <a className="button button--primary" href="#lead-project">PITCH &amp; LEAD <span aria-hidden="true">↗</span></a>
                 <a className="button button--ghost" href="#builds">INSPECT REAL BUILDS <span aria-hidden="true">↓</span></a>
@@ -220,7 +220,7 @@ export function HeroPipeline({ progressRef, scanTrigger, activeStep, lenisRef, o
 const trackTiles = [
   {
     index: '01',
-    title: 'Autonomous robotics & drones',
+    title: 'Robotics / Drones',
     accent: 'orange',
     description: 'Flight systems, actuators, sensing, and control loops built around real constraints.',
     evidence: 'MISSION SKYSAFE X-01',
@@ -228,24 +228,24 @@ const trackTiles = [
   },
   {
     index: '02',
-    title: 'Edge AI & compute',
-    accent: 'cyan',
+    title: 'Edge AI',
+    accent: 'orange',
     description: 'Applied models, practical inference, and data-to-decision workflows.',
     evidence: 'SCORPIOUSv1',
     note: 'YOLO11n · Ultralytics · NVIDIA Tesla T4 (named in the caption).',
   },
   {
     index: '03',
-    title: 'Cybersecurity & IoT',
+    title: 'Cybersecurity / IoT',
     accent: 'orange',
     description: 'Connected systems, threat modeling, secure device behavior, and reliable telemetry.',
-    evidence: 'OPEN TRACK',
-    note: 'Cybersecurity and IoT appear in the account profile; no recent post in this audit substantiates a specific build stack.',
+    evidence: 'BIO / DOMAIN',
+    note: 'Account bio lists Cybersecurity and IoT; no post names a hardware or software stack.',
   },
   {
     index: '04',
-    title: 'Full-stack systems',
-    accent: 'cyan',
+    title: 'Embedded / Full-Stack',
+    accent: 'orange',
     description: 'The interfaces and services that make engineering useful to the people using them.',
     evidence: 'BHOOMIKA DENTAL CLINIC',
     note: 'Website project promoted by the team; its implementation stack is not named in the post.',
@@ -258,9 +258,9 @@ export function TracksSection() {
       <div className="section-heading">
         <div>
           <div className="eyebrow"><span>OPEN PROJECT LANES</span><span>01—04</span></div>
-          <h2 id="tracks-heading">Different disciplines.<br /><em>One build table.</em></h2>
+          <h2 id="tracks-heading">Four tracks.<br /><em>One test bench.</em></h2>
         </div>
-        <p className="section-copy">Start where your curiosity is. Mix software, hardware, and people around the problem instead of a fixed job title.</p>
+        <p className="section-copy">Select the subsystem you can measure. Pair the required hardware, code, and test method in the brief.</p>
       </div>
       <div className="track-grid">
         {trackTiles.map((tile) => (
@@ -340,10 +340,10 @@ export function BuildLogSection() {
         <div className="section-heading section-heading--builds" id="instagram">
           <div>
             <div className="eyebrow"><span>INSTAGRAM / BUILD LOG</span><span>PUBLIC SOURCE MATERIAL</span></div>
-            <h2 id="builds-heading">Real work.<br /><em>Original posts.</em></h2>
+            <h2 id="builds-heading">Build logs.<br /><em>Named sources.</em></h2>
           </div>
           <div className="section-copy-block">
-            <p className="section-copy">Four team-promoted builds and learning systems had enough caption evidence to include. Watch the original reels and inspect exactly what each source names.</p>
+            <p className="section-copy">These cards use public captions and confirmed repository metadata. Unnamed stacks stay marked as unknown.</p>
             <p className="evidence-footnote"><span className="status-dot" /> {teamProfile.ethos} Bio domains: {teamProfile.domains.join(' · ')}.</p>
             <a className="text-link" href="https://www.instagram.com/scorpious_2.0/" target="_blank" rel="noreferrer">FOLLOW @SCORPIOUS_2.0 <span aria-hidden="true">↗</span></a>
           </div>
@@ -370,16 +370,16 @@ export function LeadProjectSection({ onPitch }: LeadProjectProps) {
         <div className="lead-section__main">
           <div>
             <p className="kicker">BRING THE PROBLEM. WE’LL BUILD THE SQUAD.</p>
-            <h2 id="lead-heading">You don’t need<br />permission to <em>lead.</em></h2>
+            <h2 id="lead-heading">Write the spec.<br /><em>Lead the test.</em></h2>
           </div>
           <div className="lead-section__aside">
-            <p>Propose a problem, choose a track, and ask for the hardware or compute that could move it forward. Any visitor can draft a pitch—no account or email address required.</p>
+            <p>Choose a domain, list the hardware or teammates required, and export a lab spec brief. No account is required.</p>
             <ul className="lead-points">
               <li><span>01</span> Choose a track</li>
               <li><span>02</span> Define the build and resources</li>
               <li><span>03</span> Save a card or open an email draft</li>
             </ul>
-            <button className="button button--primary button--wide" type="button" onClick={onPitch}>OPEN SQUAD BUILDER <span aria-hidden="true">↗</span></button>
+            <button className="button button--primary button--wide" type="button" onClick={onPitch}>OPEN LAB SPEC <span aria-hidden="true">↗</span></button>
             <p className="mail-disclosure">Your draft stays in this browser. Opening email does not send anything; you review and send it from your own mail app.</p>
           </div>
         </div>

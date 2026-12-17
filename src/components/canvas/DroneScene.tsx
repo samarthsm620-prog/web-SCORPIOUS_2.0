@@ -102,16 +102,36 @@ function useIsMobile(): boolean {
   return isMobile;
 }
 
-/** Cursor position in -1..1. Read from the window because the canvas ignores pointer events. */
+/** Pointer hover plus deliberate drag state for direct 3D inspection. */
 function useWindowPointer() {
-  const pointer = useRef({ x: 0, y: 0 });
+  const pointer = useRef({ x: 0, y: 0, dragX: 0, dragY: 0, dragging: false, lastX: 0, lastY: 0 });
   useEffect(() => {
     const move = (event: PointerEvent) => {
       pointer.current.x = (event.clientX / window.innerWidth) * 2 - 1;
       pointer.current.y = 1 - (event.clientY / window.innerHeight) * 2;
+      if (!pointer.current.dragging) return;
+      pointer.current.dragX = Math.max(-1.6, Math.min(1.6, pointer.current.dragX + (event.clientX - pointer.current.lastX) / window.innerWidth * 2.4));
+      pointer.current.dragY = Math.max(-1.1, Math.min(1.1, pointer.current.dragY + (event.clientY - pointer.current.lastY) / window.innerHeight * 1.8));
+      pointer.current.lastX = event.clientX;
+      pointer.current.lastY = event.clientY;
     };
+    const down = (event: PointerEvent) => {
+      if (!(event.target as Element | null)?.closest('canvas')) return;
+      pointer.current.dragging = true;
+      pointer.current.lastX = event.clientX;
+      pointer.current.lastY = event.clientY;
+    };
+    const up = () => { pointer.current.dragging = false; };
     window.addEventListener('pointermove', move, { passive: true });
-    return () => window.removeEventListener('pointermove', move);
+    window.addEventListener('pointerdown', down, { passive: true });
+    window.addEventListener('pointerup', up, { passive: true });
+    window.addEventListener('pointercancel', up, { passive: true });
+    return () => {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerdown', down);
+      window.removeEventListener('pointerup', up);
+      window.removeEventListener('pointercancel', up);
+    };
   }, []);
   return pointer;
 }
@@ -838,11 +858,11 @@ function DroneAssembly({
     if (!rig.current) return;
     const damping = 1 - Math.exp(-delta * 4.5);
     const live = reducedMotion ? 0 : 1;
-    // The assembly orbits with the pipeline, so each step is seen from a new angle.
-    const targetYaw = live * (scroll * Math.PI * 1.1 + pointer.current.x * 0.4 + Math.sin(t * 0.3) * 0.22);
-    const targetPitch = live * (scroll * 0.08 - pointer.current.y * 0.16 + Math.sin(t * 0.9) * 0.025);
-    const targetRoll = live * (-pointer.current.x * 0.07 + Math.sin(t * 0.7) * 0.035);
-    rig.current.position.y = live * Math.sin(t * 1.4) * 0.09;
+    // Scroll chooses the engineering state; hover and drag let the user inspect the model.
+    const targetYaw = live * (scroll * Math.PI * 1.1 + pointer.current.x * 0.12 + pointer.current.dragX * 0.72);
+    const targetPitch = live * (scroll * 0.08 - pointer.current.y * 0.05 - pointer.current.dragY * 0.42);
+    const targetRoll = live * (-pointer.current.x * 0.025 - pointer.current.dragX * 0.06);
+    rig.current.position.y = live * (-pointer.current.dragY * 0.035);
     rig.current.rotation.y += (targetYaw - rig.current.rotation.y) * damping;
     rig.current.rotation.x += (targetPitch - rig.current.rotation.x) * damping;
     rig.current.rotation.z += (targetRoll - rig.current.rotation.z) * damping;
@@ -930,6 +950,8 @@ export function DroneScene({ progressRef, scanTrigger, xrayRef }: DroneSceneProp
             height: '100%',
             opacity: showStatic ? 0 : 1,
             transition: 'opacity 650ms ease',
+            pointerEvents: 'auto',
+            touchAction: 'none',
           }}
         >
           <color attach="background" args={['#0A0B0D']} />

@@ -392,26 +392,31 @@ h1 em, h2 em { color: var(--muted); font-style: normal; }
 
 .watcher { position: fixed; z-index: 55; right: 12px; bottom: 44px; width: 72px; height: 72px; }
 .watcher__character { width: 100%; height: 100%; cursor: pointer; transition: opacity .5s ease .35s, transform .5s ease .35s, filter .5s ease .35s; }
-.watcher-face { display: block; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 0 10px rgba(0,240,255,.45)); animation: watcher-float 3.2s ease-in-out infinite; }
-.watcher-face__antenna { fill: none; stroke: #9fdcf0; stroke-width: 2.5; stroke-linecap: round; }
-.watcher-face__bulb { fill: var(--cyan); }
-.watcher-face[data-mood='sad'] .watcher-face__bulb { fill: var(--orange); }
-.watcher-face__ear { fill: #6fc4de; }
-.watcher-face__blush { fill: #ff8fb1; opacity: .45; transition: opacity .25s ease; }
-.watcher-face[data-mood='happy'] .watcher-face__blush { opacity: .8; }
-.watcher-face__eyes { transform-box: fill-box; transform-origin: center; animation: watcher-blink 4.5s infinite; }
-.watcher-face__mouth { fill: none; stroke: #14202b; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
-.watcher-face[data-mood='happy'] .watcher-face__mouth { fill: #ff6f91; }
-.watcher-face__tear { fill: #3bbcf0; opacity: 0; }
-.watcher-face[data-mood='sad'] .watcher-face__tear { opacity: 1; }
-.watcher-face__shy-eyes { fill: none; stroke: #14202b; stroke-width: 3; stroke-linecap: round; opacity: 0; }
-.watcher.is-open .watcher-face__eyes, .watcher.is-open .watcher-face__tear { opacity: 0; animation: none; }
-.watcher.is-open .watcher-face__shy-eyes { opacity: 1; }
-.watcher.is-open .watcher-face__blush { opacity: 1; }
-.watcher.is-open .watcher__character { opacity: 0; transform: scale(1.35) rotate(-12deg); filter: blur(10px); pointer-events: none; }
+.watcher-face { display: block; width: 100%; height: 100%; overflow: visible; color: #cfe9ee; filter: drop-shadow(0 0 8px rgba(0,240,255,.3)); animation: watcher-float 3.2s ease-in-out infinite; }
+.watcher-face[data-mood='happy'] { color: var(--cyan); }
+.watcher-face[data-mood='sad'] { color: var(--orange); }
+.watcher.is-open .watcher-face { color: var(--cyan); }
+.watcher-face__mast { stroke: #5b6972; stroke-width: 3; }
+.watcher-face__beacon { fill: currentColor; }
+.watcher-face__plate { fill: #2b353c; stroke: #6d7c85; stroke-width: 1.5; }
+.watcher-face__shell { fill: #232c33; stroke: #8b9aa3; stroke-width: 2; stroke-linejoin: round; }
+.watcher-face__stripe { fill: none; stroke: var(--orange); stroke-width: 3; }
+.watcher-face__visor { fill: #05080a; stroke: currentColor; stroke-width: 1.5; stroke-linejoin: round; }
+.watcher-face__led rect { fill: currentColor; }
+.watcher-face__led path { fill: none; stroke: currentColor; stroke-width: 4; stroke-linecap: square; stroke-linejoin: miter; }
+.watcher-face__eyes { opacity: 0; }
+.watcher-face[data-mood='neutral'] .watcher-face__eyes--neutral,
+.watcher-face[data-mood='happy'] .watcher-face__eyes--happy,
+.watcher-face[data-mood='sad'] .watcher-face__eyes--sad { opacity: 1; }
+.watcher-face__eyes--neutral { transform-box: fill-box; transform-origin: center; animation: watcher-blink 4.5s infinite; }
+.watcher-face__shy-eyes, .watcher-face__shy-mouth, .watcher-face__blush { opacity: 0; }
+.watcher-face__blush { fill: none; stroke: var(--orange); stroke-width: 2.5; }
+.watcher.is-open .watcher-face__eyes, .watcher.is-open .watcher-face__mouth { opacity: 0; animation: none; }
+.watcher.is-open .watcher-face__shy-eyes, .watcher.is-open .watcher-face__shy-mouth, .watcher.is-open .watcher-face__blush { opacity: 1; }
+.watcher.is-open .watcher__character { opacity: 0; transform: scale(1.15) skewX(-14deg); filter: blur(8px); pointer-events: none; }
 .watcher__sparkles { position: absolute; inset: 0; pointer-events: none; }
-.watcher__sparkles i { position: absolute; top: 50%; left: 50%; width: 6px; height: 6px; border-radius: 50%; background: var(--cyan); opacity: 0; }
-.watcher__sparkles i:nth-child(even) { background: #ff8fb1; }
+.watcher__sparkles i { position: absolute; top: 50%; left: 50%; width: 6px; height: 6px; background: var(--cyan); opacity: 0; }
+.watcher__sparkles i:nth-child(even) { background: var(--orange); }
 .watcher.is-open .watcher__sparkles i { animation: watcher-sparkle .8s ease-out .35s; }
 .watcher__sparkles i:nth-child(1) { --x: -48px; --y: -10px; }
 .watcher__sparkles i:nth-child(2) { --x: -34px; --y: -40px; }

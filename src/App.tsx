@@ -3,6 +3,7 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
 import TelemetryHeader from './components/dom/TelemetryHeader';
+import WatcherFace from './components/dom/WatcherFace';
 import { revealOnScroll } from './lib/reveal';
 import SquadBuilder from './components/dom/SquadBuilder';
 import {
@@ -97,6 +98,7 @@ export default function App() {
         <LeadProjectSection onPitch={() => setBuilderOpen(true)} />
       </main>
       <SiteFooter />
+      <WatcherFace />
       <SquadBuilder open={builderOpen} onClose={() => setBuilderOpen(false)} />
     </>
   );
